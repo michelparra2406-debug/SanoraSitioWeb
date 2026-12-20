@@ -1,0 +1,60 @@
+# Revisa cada cambio y publica en AWS lo que llega a main.
+# La conexión con AWS es por OIDC: no hay claves guardadas en GitHub. El rol lo crea infra/sitio.yaml
+# y su ARN va en la variable del repositorio AWS_ROLE_ARN (Settings → Secrets and variables → Actions → Variables).
+name: Sitio
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sitio-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  revisar:
+    name: Construir y revisar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+  publicar:
+    name: Publicar en AWS
+    needs: revisar
+    # Se salta hasta que exista la infraestructura (variable AWS_ROLE_ARN).
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: produccion
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Modo publicar: falla si queda algún dato PENDIENTE (correo, responsable…).
+      - run: node scripts/construir.mjs && node scripts/revisar-salida.mjs --publicar
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+      - run: bash infra/publicar.sh
+        env:
+          PILA: sanora-sitio

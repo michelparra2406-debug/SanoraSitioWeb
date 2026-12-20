@@ -1,0 +1,380 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Sitio comercial de Sanora (sanorasoftware.com): S3 privado + CloudFront con certificado ACM, y el formulario
+  de demo con Lambda + SES. Todo en us-east-1 (CloudFront exige el certificado en esa región).
+  Costo esperado: dentro de la capa gratuita o centavos de dólar al mes con el tráfico de un sitio comercial.
+
+Parameters:
+  Dominio:
+    Type: String
+    Default: sanorasoftware.com
+    Description: Dominio principal del sitio (sin www). El DNS está en Cloudflare.
+  CorreoDestino:
+    Type: String
+    Description: Buzón que recibe las solicitudes de demo.
+  CorreoRemitente:
+    Type: String
+    Default: no-responder@sanorasoftware.com
+    Description: Remitente de los avisos. Debe ser del dominio verificado en SES.
+  VerificarDestino:
+    Type: String
+    AllowedValues: ['si', 'no']
+    Default: 'si'
+    Description: >-
+      'si' si el buzón de destino NO es del dominio (por ejemplo un Gmail): SES le envía un correo de verificación.
+  SecretoOrigen:
+    Type: String
+    NoEcho: true
+    MinLength: 24
+    Description: Valor aleatorio que CloudFront envía a la Lambda; sin él, la Lambda responde 403.
+  RepoGitHub:
+    Type: String
+    Default: michelparra2406-debug/sanora-sitio
+    Description: >-
+      Repositorio que publica el sitio con GitHub Actions (OIDC). Usa el proveedor OIDC de GitHub que ya existe en la
+      cuenta. Vacío = sin rol de despliegue (se publica solo desde CloudShell).
+
+Conditions:
+  CrearIdentidadDestino: !Equals [!Ref VerificarDestino, 'si']
+  CrearRolGitHub: !Not [!Equals [!Ref RepoGitHub, '']]
+
+Resources:
+  # --- Certificado: la validación se hace con registros CNAME en Cloudflare (ver infra/README.md) ---
+  Certificado:
+    Type: AWS::CertificateManager::Certificate
+    Properties:
+      DomainName: !Ref Dominio
+      SubjectAlternativeNames: [!Sub 'www.${Dominio}']
+      ValidationMethod: DNS
+
+  # --- Contenido del sitio (privado: solo CloudFront lo lee) ---
+  BucketSitio:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+
+  PoliticaBucketSitio:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref BucketSitio
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: SoloCloudFront
+            Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub '${BucketSitio.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribucion}'
+          - Sid: SoloHttps
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt BucketSitio.Arn, !Sub '${BucketSitio.Arn}/*']
+            Condition: { Bool: { 'aws:SecureTransport': 'false' } }
+
+  # --- Solicitudes del formulario (prueba de la autorización de datos), privadas, se borran a los 2 años ---
+  BucketSolicitudes:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      LifecycleConfiguration:
+        Rules:
+          - Id: Borrar24Meses
+            Status: Enabled
+            Prefix: solicitudes/
+            ExpirationInDays: 730
+
+  ControlAccesoOrigen:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AWS::StackName}-oac'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # --- Reescritura: www -> dominio, /ruta -> /ruta/, /ruta/ -> /ruta/index.html ---
+  FuncionRutas:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub '${AWS::StackName}-rutas'
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Redirige www y resuelve index.html
+        Runtime: cloudfront-js-2.0
+      FunctionCode: !Sub |
+        function handler(event) {
+          var req = event.request;
+          var host = req.headers.host ? req.headers.host.value : '';
+          if (host === 'www.${Dominio}') {
+            return { statusCode: 301, statusDescription: 'Moved Permanently',
+              headers: { location: { value: 'https://${Dominio}' + req.uri } } };
+          }
+          var uri = req.uri;
+          if (uri.endsWith('/')) {
+            req.uri = uri + 'index.html';
+          } else if (uri.split('/').pop().indexOf('.') === -1) {
+            return { statusCode: 301, statusDescription: 'Moved Permanently',
+              headers: { location: { value: uri + '/' } } };
+          }
+          return req;
+        }
+
+  CabecerasSeguridad:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub '${AWS::StackName}-seguridad'
+        SecurityHeadersConfig:
+          StrictTransportSecurity: { AccessControlMaxAgeSec: 63072000, IncludeSubdomains: false, Preload: false, Override: true }
+          ContentTypeOptions: { Override: true }
+          FrameOptions: { FrameOption: DENY, Override: true }
+          ReferrerPolicy: { ReferrerPolicy: strict-origin-when-cross-origin, Override: true }
+          ContentSecurityPolicy:
+            Override: true
+            ContentSecurityPolicy: >-
+              default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self';
+              connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none';
+              upgrade-insecure-requests
+        CustomHeadersConfig:
+          Items:
+            - Header: Permissions-Policy
+              Value: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+              Override: true
+            - Header: Cross-Origin-Opener-Policy
+              Value: same-origin
+              Override: true
+
+  # --- Formulario de demo ---
+  RegistrosDemo:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/sanora-sitio-demo
+      RetentionInDays: 30
+
+  RolDemo:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: demo
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub '${RegistrosDemo.Arn}:*'
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub '${BucketSolicitudes.Arn}/solicitudes/*'
+              - Effect: Allow
+                Action: ses:SendEmail
+                Resource: '*'
+                Condition:
+                  StringEquals: { 'ses:FromAddress': !Ref CorreoRemitente }
+
+  FuncionDemo:
+    Type: AWS::Lambda::Function
+    DependsOn: RegistrosDemo
+    Properties:
+      FunctionName: sanora-sitio-demo
+      Description: Formulario Solicitar demo del sitio comercial
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      Handler: index.handler
+      MemorySize: 128
+      Timeout: 10
+      Role: !GetAtt RolDemo.Arn
+      Environment:
+        Variables:
+          DESTINO: !Ref CorreoDestino
+          REMITENTE: !Ref CorreoRemitente
+          BUCKET: !Ref BucketSolicitudes
+          SECRETO_ORIGEN: !Ref SecretoOrigen
+          DOMINIO: !Ref Dominio
+      # Código provisional: scripts/publicar.ps1 sube el real (api/demo.mjs).
+      Code:
+        ZipFile: |
+          exports.handler = async () => ({ statusCode: 503, body: '' });
+
+  UrlDemo:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt FuncionDemo.Arn
+      AuthType: NONE
+
+  PermisoUrlDemo:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref FuncionDemo
+      Action: lambda:InvokeFunctionUrl
+      Principal: '*'
+      FunctionUrlAuthType: NONE
+
+  PermisoInvocarDemo:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref FuncionDemo
+      Action: lambda:InvokeFunction
+      Principal: '*'
+      InvokedViaFunctionUrl: true
+
+  # --- SES: dominio con DKIM (los 3 CNAME van en Cloudflare) y, si hace falta, el buzón de destino ---
+  IdentidadDominio:
+    Type: AWS::SES::EmailIdentity
+    Properties:
+      EmailIdentity: !Ref Dominio
+      DkimSigningAttributes:
+        NextSigningKeyLength: RSA_2048_BIT
+
+  IdentidadDestino:
+    Type: AWS::SES::EmailIdentity
+    Condition: CrearIdentidadDestino
+    Properties:
+      EmailIdentity: !Ref CorreoDestino
+
+  # --- Despliegue desde GitHub Actions: solo el ambiente «produccion» del repositorio, con permisos mínimos ---
+  RolDespliegue:
+    Type: AWS::IAM::Role
+    Condition: CrearRolGitHub
+    Properties:
+      RoleName: sanora-sitio-despliegue
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub 'arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com'
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub 'repo:${RepoGitHub}:environment:produccion'
+      Policies:
+        - PolicyName: publicar-sitio
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource: !Ref AWS::StackId
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt BucketSitio.Arn
+              - Effect: Allow
+                Action: [s3:PutObject, s3:DeleteObject]
+                Resource: !Sub '${BucketSitio.Arn}/*'
+              - Effect: Allow
+                Action: cloudfront:CreateInvalidation
+                Resource: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribucion}'
+              - Effect: Allow
+                Action: [lambda:UpdateFunctionCode, lambda:GetFunctionConfiguration]
+                Resource: !GetAtt FuncionDemo.Arn
+
+  # --- Distribución ---
+  Distribucion:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: Sitio comercial de Sanora
+        Enabled: true
+        Aliases: [!Ref Dominio, !Sub 'www.${Dominio}']
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        PriceClass: PriceClass_All
+        DefaultRootObject: index.html
+        ViewerCertificate:
+          AcmCertificateArn: !Ref Certificado
+          SslSupportMethod: sni-only
+          MinimumProtocolVersion: TLSv1.2_2021
+        Origins:
+          - Id: sitio
+            DomainName: !GetAtt BucketSitio.RegionalDomainName
+            OriginAccessControlId: !GetAtt ControlAccesoOrigen.Id
+            S3OriginConfig: { OriginAccessIdentity: '' }
+          - Id: demo
+            DomainName: !Select [2, !Split ['/', !GetAtt UrlDemo.FunctionUrl]]
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols: [TLSv1.2]
+            OriginCustomHeaders:
+              - HeaderName: x-origen-sanora
+                HeaderValue: !Ref SecretoOrigen
+        DefaultCacheBehavior:
+          TargetOriginId: sitio
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          AllowedMethods: [GET, HEAD]
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+          ResponseHeadersPolicyId: !Ref CabecerasSeguridad
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt FuncionRutas.FunctionMetadata.FunctionARN
+        CacheBehaviors:
+          - PathPattern: /api/*
+            TargetOriginId: demo
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # Managed-CachingDisabled
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # Managed-AllViewerExceptHostHeader
+            ResponseHeadersPolicyId: !Ref CabecerasSeguridad
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ResponseCode: 404
+            ResponsePagePath: /404.html
+            ErrorCachingMinTTL: 60
+          - ErrorCode: 404
+            ResponseCode: 404
+            ResponsePagePath: /404.html
+            ErrorCachingMinTTL: 60
+
+Outputs:
+  DominioCloudFront:
+    Description: Destino de los CNAME de Cloudflare (raíz y www), con la nube gris (solo DNS).
+    Value: !GetAtt Distribucion.DomainName
+  IdDistribucion:
+    Value: !Ref Distribucion
+  BucketSitio:
+    Value: !Ref BucketSitio
+  BucketSolicitudes:
+    Value: !Ref BucketSolicitudes
+  FuncionDemo:
+    Value: !Ref FuncionDemo
+  RolDespliegue:
+    Condition: CrearRolGitHub
+    Description: Valor de la variable AWS_ROLE_ARN del repositorio en GitHub.
+    Value: !GetAtt RolDespliegue.Arn
+  Dkim1:
+    Description: CNAME de DKIM para Cloudflare (nombre -> valor)
+    Value: !Sub '${IdentidadDominio.DkimDNSTokenName1} -> ${IdentidadDominio.DkimDNSTokenValue1}'
+  Dkim2:
+    Value: !Sub '${IdentidadDominio.DkimDNSTokenName2} -> ${IdentidadDominio.DkimDNSTokenValue2}'
+  Dkim3:
+    Value: !Sub '${IdentidadDominio.DkimDNSTokenName3} -> ${IdentidadDominio.DkimDNSTokenValue3}'
