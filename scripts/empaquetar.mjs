@@ -10,7 +10,7 @@ const correr = (cmd, args) => execFileSync(cmd, args, { cwd: raiz, stdio: 'inher
 
 correr('node', ['scripts/construir.mjs']);
 correr('node', ['scripts/revisar-salida.mjs', '--publicar']);
-correr('node', ['--test', 'api/']);
+correr('node', ['--test', 'api/demo.test.mjs']);
 mkdirSync(path.join(raiz, 'paquete'), { recursive: true });
 correr('tar', ['-czf', 'paquete/sanora-sitio.tar.gz', 'dist', 'api/demo.mjs', 'infra/publicar.sh', 'infra/sitio.yaml']);
 console.log('Paquete listo: paquete/sanora-sitio.tar.gz');

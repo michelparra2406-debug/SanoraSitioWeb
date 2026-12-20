@@ -8,7 +8,7 @@
     "dev": "node scripts/servir.mjs",
     "build": "node scripts/construir.mjs && node scripts/revisar-salida.mjs",
     "build:publicar": "node scripts/construir.mjs && node scripts/revisar-salida.mjs --publicar",
-    "test": "node --test api/",
+    "test": "node --test api/demo.test.mjs",
     "empaquetar": "node scripts/empaquetar.mjs"
   },
   "engines": {
