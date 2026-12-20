@@ -29,7 +29,7 @@ Parameters:
     Description: Valor aleatorio que CloudFront envía a la Lambda; sin él, la Lambda responde 403.
   RepoGitHub:
     Type: String
-    Default: michelparra2406-debug/sanora-sitio
+    Default: michelparra2406-debug/SanoraSitioWeb
     Description: >-
       Repositorio que publica el sitio con GitHub Actions (OIDC). Usa el proveedor OIDC de GitHub que ya existe en la
       cuenta. Vacío = sin rol de despliegue (se publica solo desde CloudShell).

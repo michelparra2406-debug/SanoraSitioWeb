@@ -35,7 +35,7 @@ publicación falla a propósito.
    - `CorreoDestino`: el buzón comercial.
    - `VerificarDestino`: `si` si ese buzón no es de `sanorasoftware.com`.
    - `SecretoOrigen`: el valor del paso 1.
-   - `RepoGitHub`: `michelparra2406-debug/sanora-sitio`.
+   - `RepoGitHub`: `michelparra2406-debug/SanoraSitioWeb`.
 4. Marca que la pila crea recursos de IAM con nombre y créala.
 
 ### 3. Validar el certificado en Cloudflare (mientras la pila espera)
@@ -64,7 +64,7 @@ Si pusiste `VerificarDestino = si`, abre el correo de verificación de AWS en el
 
 ### 5. Conectar GitHub
 
-1. Crea el repositorio vacío `sanora-sitio` (público, sin README) y sube el código.
+1. Repositorio: [michelparra2406-debug/SanoraSitioWeb](https://github.com/michelparra2406-debug/SanoraSitioWeb) (público).
 2. Settings → Environments → **New environment** `produccion`:
    - Required reviewers: tú. Cada publicación espera tu aprobación.
    - Deployment branches: solo `main`.
@@ -85,7 +85,7 @@ consume minutos.
 ## Quién puede publicar
 
 - Solo `main` publica, y solo con la aprobación del ambiente `produccion`.
-- El rol de AWS confía únicamente en `repo:michelparra2406-debug/sanora-sitio:environment:produccion`: un fork o un
+- El rol de AWS confía únicamente en `repo:michelparra2406-debug/SanoraSitioWeb:environment:produccion`: un fork o un
   pull request no puede obtener credenciales.
 - El rol solo puede subir archivos al bucket del sitio, invalidar la caché y actualizar el código de la Lambda del
   formulario.
