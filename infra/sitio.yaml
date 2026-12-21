@@ -29,11 +29,11 @@ Parameters:
     Description: Valor aleatorio que CloudFront envía a la Lambda; sin él, la Lambda responde 403.
   ConcurrenciaReservada:
     Type: Number
-    Default: 2
+    Default: 0
     MinValue: 0
     Description: >-
-      Techo de ejecuciones simultáneas de la Lambda del formulario. 0 = sin reserva (úsalo solo si la cuenta tiene un
-      límite de concurrencia de 10 y AWS rechaza la reserva).
+      Techo de ejecuciones simultaneas de la Lambda del formulario. 0 = sin reserva. La cuenta sanora tiene hoy un limite
+      de 10 y AWS rechaza cualquier reserva; al subir la cuota de Lambda (Service Quotas, gratis) se puede poner 2.
   CorreosPorHora:
     Type: Number
     Default: 20

@@ -11,7 +11,7 @@ el chat ni en el repositorio.
 | Contenido | Bucket S3 privado | Centavos al mes |
 | Distribución | CloudFront con HTTP/3, cabeceras de seguridad y redirección de www | Capa gratuita (1 TB y 10 millones de peticiones al mes) |
 | Certificado | ACM para `sanorasoftware.com` y `www` | Gratis |
-| Formulario | Lambda (Node.js 24, arm64) detrás de CloudFront en `/api/demo`, con techo de 2 ejecuciones simultáneas y tope de 20 correos por hora | Capa gratuita |
+| Formulario | Lambda (Node.js 24, arm64) detrás de CloudFront en `/api/demo`, con tope de 20 correos por hora (y techo de ejecuciones simultáneas cuando suba la cuota de la cuenta) | Capa gratuita |
 | Correo | SES con DKIM; avisa al buzón comercial | USD 0,10 por cada 1.000 correos |
 | Solicitudes | Bucket S3 privado, cifrado y versionado; se borra a los 24 meses | Centavos |
 | Despliegue | Rol `sanora-sitio-despliegue` para GitHub Actions (OIDC), que solo publica el sitio | Gratis |
@@ -36,8 +36,9 @@ alguno vuelve a quedar como `PENDIENTE`, la publicación falla a propósito.
    - `CorreoRemitente`: `no-responder@sanorasoftware.com` (el que trae)
    - `VerificarDestino`: `no` (el buzón es del mismo dominio, que SES verifica con la DKIM)
    - `SecretoOrigen`: el valor del paso 1.
-   - `ConcurrenciaReservada`: `2`. Si la creación falla con «decreases account's UnreservedConcurrentExecution below
-     its minimum value», la cuenta tiene un límite de 10: vuelve a crearla con `0`.
+   - `ConcurrenciaReservada`: `0`. La cuenta tiene hoy un límite de 10 ejecuciones simultáneas de Lambda y AWS
+     rechaza cualquier reserva (se comprobó el 2026-12-21). Mientras tanto, el tope de correos por hora protege el
+     buzón. Para poner `2`, pide antes en Service Quotas subir «Concurrent executions» de Lambda (es gratis).
    - `CorreosPorHora`: `20`.
    - `RepoGitHub`: `michelparra2406-debug/SanoraSitioWeb`.
 4. Marca que la pila crea recursos de IAM con nombre y créala.
