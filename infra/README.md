@@ -116,7 +116,8 @@ consume minutos.
 - **Cuota de Lambda:** se pidió subir «Concurrent executions» de 10 a 1000 (Service Quotas). Cuando AWS la apruebe,
   actualizar la pila con `ConcurrenciaReservada = 2` y «Usar el valor existente» en `SecretoOrigen`. Esa misma
   actualización crea la alarma de invocaciones y el tema `sanora-sitio-avisos`: confirmar el correo de suscripción
-  que AWS envía a `contacto@`.
+  que AWS envía a `contacto@`. La misma actualización aplica A-09 (el bucket de solicitudes solo acepta HTTPS) y
+  A-10 (CloudFront quita los encabezados `Server` y `x-amz-server-side-encryption`).
 - **DMARC:** hoy `p=none` con reportes a `contacto@`. Tras 2 a 4 semanas sin fallas de Zoho ni de SES, pasar a
   `p=quarantine` y luego a `p=reject`. Con todo estable, el SPF puede pasar de `~all` a `-all`.
 - **CAA:** solo Amazon, Let's Encrypt y Sectigo (respaldo de Caddy); Cloudflare agrega los de su certificado universal.

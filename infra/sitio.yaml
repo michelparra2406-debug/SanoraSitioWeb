@@ -128,6 +128,21 @@ Resources:
             Prefix: solicitudes/
             ExpiredObjectDeleteMarker: true
 
+  # Solo por HTTPS, como el bucket del sitio (A-09). El acceso lo da el rol de la Lambda, no esta política.
+  PoliticaBucketSolicitudes:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref BucketSolicitudes
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: SoloHttps
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt BucketSolicitudes.Arn, !Sub '${BucketSolicitudes.Arn}/*']
+            Condition: { Bool: { 'aws:SecureTransport': 'false' } }
+
   ControlAccesoOrigen:
     Type: AWS::CloudFront::OriginAccessControl
     Properties:
@@ -189,6 +204,11 @@ Resources:
               default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self';
               connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none';
               upgrade-insecure-requests
+        # No anunciar el servidor ni el cifrado del origen (A-10).
+        RemoveHeadersConfig:
+          Items:
+            - Header: Server
+            - Header: x-amz-server-side-encryption
         CustomHeadersConfig:
           Items:
             - Header: Permissions-Policy
