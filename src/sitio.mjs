@@ -5,7 +5,7 @@ export const sitio = {
   nombre: 'Sanora',
   dominio: 'https://sanorasoftware.com',
   // Correo que recibe las solicitudes de demo y las consultas de datos personales.
-  correo: 'PENDIENTE-correo@sanorasoftware.com',
+  correo: 'contacto@sanorasoftware.com',
   // Nombre o razón social del responsable del tratamiento de datos (aviso de privacidad).
   responsable: 'PENDIENTE: nombre o razón social del responsable',
   // Documento de identificación del responsable (NIT o equivalente).
