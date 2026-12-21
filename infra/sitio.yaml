@@ -273,6 +273,33 @@ Resources:
         ZipFile: |
           exports.handler = async () => ({ statusCode: 503, body: '' });
 
+  # Aviso por correo si el formulario recibe un volumen anormal (posible ataque). Gratis dentro de 10 alarmas.
+  AvisosSitio:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: sanora-sitio-avisos
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref CorreoDestino
+
+  AlarmaInvocacionesDemo:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: sanora-sitio-demo-invocaciones
+      AlarmDescription: Mas de 200 envios del formulario en 5 minutos
+      Namespace: AWS/Lambda
+      MetricName: Invocations
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref FuncionDemo
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 200
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AvisosSitio]
+
   UrlDemo:
     Type: AWS::Lambda::Url
     Properties:

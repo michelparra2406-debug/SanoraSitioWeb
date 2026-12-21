@@ -111,6 +111,16 @@ consume minutos.
 - El trabajo que recibe el token de AWS no instala dependencias: descarga el sitio ya construido.
 - Las acciones de GitHub van fijadas por SHA y Dependabot las actualiza cada mes.
 
+## Pendiente de la revisión de seguridad (2026-12-21)
+
+- **Cuota de Lambda:** se pidió subir «Concurrent executions» de 10 a 1000 (Service Quotas). Cuando AWS la apruebe,
+  actualizar la pila con `ConcurrenciaReservada = 2` y «Usar el valor existente» en `SecretoOrigen`. Esa misma
+  actualización crea la alarma de invocaciones y el tema `sanora-sitio-avisos`: confirmar el correo de suscripción
+  que AWS envía a `contacto@`.
+- **DMARC:** hoy `p=none` con reportes a `contacto@`. Tras 2 a 4 semanas sin fallas de Zoho ni de SES, pasar a
+  `p=quarantine` y luego a `p=reject`. Con todo estable, el SPF puede pasar de `~all` a `-all`.
+- **CAA:** solo Amazon, Let's Encrypt y Sectigo (respaldo de Caddy); Cloudflare agrega los de su certificado universal.
+
 ## Pendiente legal
 
 La transferencia de los datos del formulario a AWS en Estados Unidos va con la misma consulta legal D-09 de
