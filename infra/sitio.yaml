@@ -41,10 +41,11 @@ Parameters:
     Description: Tope de avisos por correo por hora. Pasado el tope, las solicitudes se guardan igual pero sin correo.
   RepoGitHub:
     Type: String
-    Default: michelparra2406-debug/SanoraSitioWeb
+    Default: michelparra2406-debug@270394250/SanoraSitioWeb@1504623324
     Description: >-
-      Repositorio que publica el sitio con GitHub Actions (OIDC). Usa el proveedor OIDC de GitHub que ya existe en la
-      cuenta. Vacío = sin rol de despliegue (se publica solo desde CloudShell).
+      Repositorio que publica el sitio con GitHub Actions (OIDC), con los números fijos que GitHub pone en el sub del
+      token: dueño@id/repo@id (CloudTrail los muestra en un AssumeRoleWithWebIdentity rechazado). Usa el proveedor OIDC
+      de GitHub que ya existe en la cuenta. Vacío = sin rol de despliegue (se publica solo desde CloudShell).
 
 Conditions:
   CrearIdentidadDestino: !Equals [!Ref VerificarDestino, 'si']

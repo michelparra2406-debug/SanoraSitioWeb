@@ -40,7 +40,7 @@ alguno vuelve a quedar como `PENDIENTE`, la publicación falla a propósito.
      rechaza cualquier reserva (se comprobó el 2026-12-21). Mientras tanto, el tope de correos por hora protege el
      buzón. Para poner `2`, pide antes en Service Quotas subir «Concurrent executions» de Lambda (es gratis).
    - `CorreosPorHora`: `20`.
-   - `RepoGitHub`: `michelparra2406-debug/SanoraSitioWeb`.
+   - `RepoGitHub`: `michelparra2406-debug@270394250/SanoraSitioWeb@1504623324`. GitHub pone en el token el dueño y el repositorio con sus números fijos; sin ellos AWS rechaza el despliegue. Si cambia, CloudTrail los muestra en el `AssumeRoleWithWebIdentity` rechazado.
 4. Marca que la pila crea recursos de IAM con nombre y créala.
 
 ### 3. Validar el certificado en Cloudflare (mientras la pila espera)
@@ -104,7 +104,7 @@ consume minutos.
 ## Quién puede publicar
 
 - Solo `main` publica, y solo con la aprobación del ambiente `produccion`, limitado a la rama `main`.
-- El rol de AWS confía únicamente en `repo:michelparra2406-debug/SanoraSitioWeb:environment:produccion`: un fork o un
+- El rol de AWS confía únicamente en `repo:michelparra2406-debug@270394250/SanoraSitioWeb@1504623324:environment:produccion` (con los números fijos, ni siquiera un repositorio nuevo con el mismo nombre entra): un fork o un
   pull request no puede obtener credenciales.
 - El rol solo puede subir archivos al bucket del sitio e invalidar la caché. No puede tocar la Lambda ni leer su
   configuración (donde va el secreto de origen).
