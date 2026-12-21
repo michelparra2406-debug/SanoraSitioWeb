@@ -311,7 +311,7 @@ ${franjaDemo(t)}`;
 function paginaLegal(t, clave) {
   const l = legal[t.idioma];
   const doc = l[clave];
-  return `${encabezado(doc.titulo, doc.intro, `<p class="nota-legal">${e(l.vigencia)} <span class="pendiente">${e(l.borrador)}</span></p>`)}
+  return `${encabezado(doc.titulo, doc.intro, `<p class="nota-legal">${e(l.vigencia)}</p>`)}
     <section class="seccion">
       <div class="contenedor texto-largo">
         ${doc.secciones

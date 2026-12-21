@@ -1,4 +1,4 @@
-// Textos legales del sitio. Son un borrador para revisar con el asesor legal antes de publicar.
+// Textos legales del sitio. La revisión con el asesor legal sigue pendiente (D-09).
 // Cada sección: { titulo, parrafos: [], lista: [] }. Los datos del responsable salen de src/sitio.mjs.
 import { sitio } from '../sitio.mjs';
 
@@ -6,7 +6,6 @@ const r = sitio;
 
 export const legal = {
   es: {
-    borrador: 'Borrador pendiente de revisión legal.',
     vigencia: `Versión vigente desde el ${r.versionPoliticas}.`,
     privacidad: {
       titulo: 'Aviso de privacidad y política de tratamiento de datos',
@@ -126,7 +125,6 @@ export const legal = {
   },
 
   en: {
-    borrador: 'Draft pending legal review.',
     vigencia: `Effective as of ${r.versionPoliticas}.`,
     privacidad: {
       titulo: 'Privacy notice and data processing policy',

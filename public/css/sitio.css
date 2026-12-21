@@ -336,7 +336,6 @@ main:focus { outline: none; }
 .texto-largo h2:first-child { margin-top: 0; }
 .texto-largo p, .texto-largo li { color: var(--tinta-suave); }
 .nota-legal { color: var(--tinta-suave); font-size: 0.95rem; }
-.pendiente { display: inline-block; margin-left: 0.5rem; padding: 0.1rem 0.6rem; border-radius: 999px; background: #fbf0d9; color: #8a5a00; font-weight: 600; font-size: 0.85rem; }
 
 /* Formulario */
 .contacto-rejilla { display: grid; grid-template-columns: 0.7fr 1.3fr; gap: clamp(1.5rem, 4vw, 3rem); align-items: start; }
