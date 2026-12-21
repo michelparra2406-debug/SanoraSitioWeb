@@ -9,11 +9,14 @@ el chat ni en el repositorio.
 | Pieza | Recurso | Costo esperado |
 |---|---|---|
 | Contenido | Bucket S3 privado | Centavos al mes |
-| Distribución | CloudFront con HTTP/3, cabeceras de seguridad y redirección de www | Capa gratuita (1 TB y 10 millones de peticiones al mes) |
+| Distribución | CloudFront con HTTP/3, cabeceras de seguridad (sin `Server` de origen ni `x-amz-server-side-encryption`) y redirección de www | Capa gratuita (1 TB y 10 millones de peticiones al mes) |
 | Certificado | ACM para `sanorasoftware.com` y `www` | Gratis |
-| Formulario | Lambda (Node.js 24, arm64) detrás de CloudFront en `/api/demo`, con tope de 20 correos por hora (y techo de ejecuciones simultáneas cuando suba la cuota de la cuenta) | Capa gratuita |
+| Formulario | Lambda (Node.js 24, arm64) detrás de CloudFront en `/api/demo`, con tope de 20 correos por hora y techo de 2 ejecuciones simultáneas | Capa gratuita (el techo no cuesta) |
+| Registros del formulario | CloudWatch Logs de la Lambda, guardados 30 días | Dentro de los 5 GB gratis |
+| Alarma | CloudWatch `sanora-sitio-demo-invocaciones`: más de 200 solicitudes en 5 minutos | Gratis hasta 10 alarmas por cuenta; después USD 0,10 al mes cada una (puede pasar de las 10 si la cuenta tiene otras, como las del servidor de Sanora) |
+| Avisos | Tema SNS `sanora-sitio-avisos`, por correo a contacto@ | Gratis hasta 1.000 correos al mes |
 | Correo | SES con DKIM; avisa al buzón comercial | USD 0,10 por cada 1.000 correos |
-| Solicitudes | Bucket S3 privado, cifrado y versionado; se borra a los 24 meses | Centavos |
+| Solicitudes | Bucket S3 privado, cifrado y versionado, solo por HTTPS; se borra a los 24 meses | Centavos (la política HTTPS no cuesta) |
 | Despliegue | Rol `sanora-sitio-despliegue` para GitHub Actions (OIDC), que solo publica el sitio | Gratis |
 
 El presupuesto `sanora-gasto-cero` de la cuenta avisa ante cualquier gasto.
