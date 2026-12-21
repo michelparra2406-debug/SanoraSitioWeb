@@ -27,6 +27,18 @@ Parameters:
     NoEcho: true
     MinLength: 24
     Description: Valor aleatorio que CloudFront envía a la Lambda; sin él, la Lambda responde 403.
+  ConcurrenciaReservada:
+    Type: Number
+    Default: 2
+    MinValue: 0
+    Description: >-
+      Techo de ejecuciones simultáneas de la Lambda del formulario. 0 = sin reserva (úsalo solo si la cuenta tiene un
+      límite de concurrencia de 10 y AWS rechaza la reserva).
+  CorreosPorHora:
+    Type: Number
+    Default: 20
+    MinValue: 1
+    Description: Tope de avisos por correo por hora. Pasado el tope, las solicitudes se guardan igual pero sin correo.
   RepoGitHub:
     Type: String
     Default: michelparra2406-debug/SanoraSitioWeb
@@ -37,6 +49,7 @@ Parameters:
 Conditions:
   CrearIdentidadDestino: !Equals [!Ref VerificarDestino, 'si']
   CrearRolGitHub: !Not [!Equals [!Ref RepoGitHub, '']]
+  ReservarConcurrencia: !Not [!Equals [!Ref ConcurrenciaReservada, 0]]
 
 Resources:
   # --- Certificado: la validación se hace con registros CNAME en Cloudflare (ver infra/README.md) ---
@@ -98,12 +111,21 @@ Resources:
       BucketEncryption:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      VersioningConfiguration:
+        Status: Enabled
       LifecycleConfiguration:
         Rules:
           - Id: Borrar24Meses
             Status: Enabled
             Prefix: solicitudes/
             ExpirationInDays: 730
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 730
+            ExpiredObjectDeleteMarker: false
+          - Id: LimpiarMarcasDeBorrado
+            Status: Enabled
+            Prefix: solicitudes/
+            ExpiredObjectDeleteMarker: true
 
   ControlAccesoOrigen:
     Type: AWS::CloudFront::OriginAccessControl
@@ -124,19 +146,28 @@ Resources:
         Comment: Redirige www y resuelve index.html
         Runtime: cloudfront-js-2.0
       FunctionCode: !Sub |
+        function consulta(qs) {
+          var claves = Object.keys(qs);
+          if (claves.length === 0) return '';
+          return '?' + claves.map(function (k) {
+            return qs[k].value === '' ? k : k + '=' + qs[k].value;
+          }).join('&');
+        }
+        function redirigir(ruta, qs) {
+          return { statusCode: 301, statusDescription: 'Moved Permanently',
+            headers: { location: { value: 'https://${Dominio}' + ruta + consulta(qs) } } };
+        }
         function handler(event) {
           var req = event.request;
           var host = req.headers.host ? req.headers.host.value : '';
-          if (host === 'www.${Dominio}') {
-            return { statusCode: 301, statusDescription: 'Moved Permanently',
-              headers: { location: { value: 'https://${Dominio}' + req.uri } } };
-          }
-          var uri = req.uri;
+          // Nunca una dirección relativa: //otro-sitio.com se volvería una redirección abierta.
+          var uri = '/' + req.uri.replace(/^\/+/, '');
+          if (host === 'www.${Dominio}') return redirigir(uri, req.querystring);
+          if (uri !== req.uri) return redirigir(uri, req.querystring);
           if (uri.endsWith('/')) {
             req.uri = uri + 'index.html';
           } else if (uri.split('/').pop().indexOf('.') === -1) {
-            return { statusCode: 301, statusDescription: 'Moved Permanently',
-              headers: { location: { value: uri + '/' } } };
+            return redirigir(uri + '/', req.querystring);
           }
           return req;
         }
@@ -167,6 +198,18 @@ Resources:
               Override: true
 
   # --- Formulario de demo ---
+  PoliticaOrigenDemo:
+    Type: AWS::CloudFront::OriginRequestPolicy
+    Properties:
+      OriginRequestPolicyConfig:
+        Name: !Sub '${AWS::StackName}-demo'
+        Comment: Solo lo que necesita la Lambda del formulario, con la IP real del visitante
+        CookiesConfig: { CookieBehavior: none }
+        QueryStringsConfig: { QueryStringBehavior: none }
+        HeadersConfig:
+          HeaderBehavior: whitelist
+          Headers: [Content-Type, Accept, User-Agent, CloudFront-Viewer-Address]
+
   RegistrosDemo:
     Type: AWS::Logs::LogGroup
     Properties:
@@ -194,6 +237,11 @@ Resources:
                 Action: s3:PutObject
                 Resource: !Sub '${BucketSolicitudes.Arn}/solicitudes/*'
               - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt BucketSolicitudes.Arn
+                Condition:
+                  StringLike: { 's3:prefix': 'solicitudes/*' }
+              - Effect: Allow
                 Action: ses:SendEmail
                 Resource: '*'
                 Condition:
@@ -211,6 +259,7 @@ Resources:
       MemorySize: 128
       Timeout: 10
       Role: !GetAtt RolDemo.Arn
+      ReservedConcurrentExecutions: !If [ReservarConcurrencia, !Ref ConcurrenciaReservada, !Ref AWS::NoValue]
       Environment:
         Variables:
           DESTINO: !Ref CorreoDestino
@@ -218,7 +267,8 @@ Resources:
           BUCKET: !Ref BucketSolicitudes
           SECRETO_ORIGEN: !Ref SecretoOrigen
           DOMINIO: !Ref Dominio
-      # Código provisional: scripts/publicar.ps1 sube el real (api/demo.mjs).
+          CORREOS_POR_HORA: !Ref CorreosPorHora
+      # Código provisional: infra/publicar-lambda.sh (desde CloudShell) sube el real (api/demo.mjs).
       Code:
         ZipFile: |
           exports.handler = async () => ({ statusCode: 503, body: '' });
@@ -294,9 +344,6 @@ Resources:
               - Effect: Allow
                 Action: cloudfront:CreateInvalidation
                 Resource: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribucion}'
-              - Effect: Allow
-                Action: [lambda:UpdateFunctionCode, lambda:GetFunctionConfiguration]
-                Resource: !GetAtt FuncionDemo.Arn
 
   # --- Distribución ---
   Distribucion:
@@ -343,7 +390,7 @@ Resources:
             ViewerProtocolPolicy: https-only
             AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
             CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # Managed-CachingDisabled
-            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # Managed-AllViewerExceptHostHeader
+            OriginRequestPolicyId: !Ref PoliticaOrigenDemo
             ResponseHeadersPolicyId: !Ref CabecerasSeguridad
         CustomErrorResponses:
           - ErrorCode: 403

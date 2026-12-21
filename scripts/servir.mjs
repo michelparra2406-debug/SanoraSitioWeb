@@ -21,6 +21,7 @@ const manejador = crearManejador(
       await mkdir(path.dirname(destino), { recursive: true });
       await writeFile(destino, json);
     },
+    contarHora: async () => 1,
     avisar: async (asunto) => console.log(`[demo] correo simulado: ${asunto}`),
   },
   { DOMINIO: `localhost:${puerto}` },

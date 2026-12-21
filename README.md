@@ -52,7 +52,8 @@ queda algún dato `PENDIENTE` en `src/sitio.mjs`.
 La primera vez hay que crear la infraestructura: ver [infra/README.md](infra/README.md).
 
 Sin GitHub, también se puede publicar desde AWS CloudShell: `npm run empaquetar`, subir
-`paquete/sanora-sitio.tar.gz` a CloudShell, descomprimirlo y correr `bash infra/publicar.sh`.
+`paquete/sanora-sitio.tar.gz` a CloudShell, descomprimirlo y correr `bash infra/publicar.sh`. La Lambda del formulario
+siempre se actualiza así, con `bash infra/publicar-lambda.sh`: GitHub no tiene permiso para tocarla.
 
 ## Licencias de terceros
 

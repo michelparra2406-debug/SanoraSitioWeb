@@ -14,7 +14,7 @@ export const sitio = {
   calidad: { es: 'Representante legal', en: 'Legal representative' },
   ciudad: 'Colombia',
   // Fecha de la versión vigente de las políticas (privacidad, cookies y términos).
-  versionPoliticas: '2026-12-20',
+  versionPoliticas: '2026-12-21',
 };
 
 // Rutas por página e idioma. La clave es la misma en los dos idiomas (sirve para hreflang y el selector de idioma).

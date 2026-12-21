@@ -1,7 +1,7 @@
-// Pruebas del manejador del formulario, sin AWS: node --test api/
+// Pruebas del manejador del formulario, sin AWS: node --test api/demo.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crearManejador, validar, esRobot } from './demo.mjs';
+import { crearManejador, validar, esRobot, ipVisitante } from './demo.mjs';
 
 const base = () => ({
   nombre: 'Persona de Prueba',
@@ -14,22 +14,28 @@ const base = () => ({
   inicio: String(Date.now() - 10000),
 });
 
-const evento = (datos, { json = true, secreto = 's3cr3t' } = {}) => ({
+const evento = (datos, { json = true, secreto = 's3cr3t', cabeceras = {} } = {}) => ({
   headers: {
     'content-type': json ? 'application/json' : 'application/x-www-form-urlencoded',
     accept: json ? 'application/json' : 'text/html',
     'x-origen-sanora': secreto,
+    'cloudfront-viewer-address': '203.0.113.5:51234',
+    ...cabeceras,
   },
   body: json ? JSON.stringify(datos) : new URLSearchParams(datos).toString(),
-  requestContext: { http: { method: 'POST', sourceIp: '203.0.113.5' } },
+  requestContext: { http: { method: 'POST', sourceIp: '130.176.0.1' } },
 });
 
-const preparar = () => {
+const preparar = ({ enLaHora = 1, correosPorHora } = {}) => {
   const guardados = [];
   const avisos = [];
   const manejador = crearManejador(
-    { guardar: async (k, j) => guardados.push([k, JSON.parse(j)]), avisar: async (...a) => avisos.push(a) },
-    { SECRETO_ORIGEN: 's3cr3t', DOMINIO: 'prueba' },
+    {
+      guardar: async (k, j) => guardados.push([k, JSON.parse(j)]),
+      contarHora: async () => enLaHora,
+      avisar: async (...a) => avisos.push(a),
+    },
+    { SECRETO_ORIGEN: 's3cr3t', DOMINIO: 'prueba', CORREOS_POR_HORA: correosPorHora },
   );
   return { manejador, guardados, avisos };
 };
@@ -43,7 +49,16 @@ test('una solicitud válida se guarda con la prueba de la autorización y avisa 
   assert.equal(guardados[0][1].autorizacion.otorgada, true);
   assert.equal(guardados[0][1].autorizacion.ip, '203.0.113.5');
   assert.equal(avisos.length, 1);
+  assert.match(avisos[0][0], /^\[Formulario web, sin verificar\]/);
   assert.equal(avisos[0][2], 'prueba@ejemplo.com');
+});
+
+test('pasado el tope de la hora, la solicitud se guarda pero no se manda el correo', async () => {
+  const { manejador, guardados, avisos } = preparar({ enLaHora: 21, correosPorHora: '20' });
+  const r = await manejador(evento(base()));
+  assert.equal(r.statusCode, 200);
+  assert.equal(guardados.length, 1);
+  assert.equal(avisos.length, 0);
 });
 
 test('sin autorización no se guarda nada', async () => {
@@ -53,10 +68,10 @@ test('sin autorización no se guarda nada', async () => {
   assert.equal(guardados.length, 0);
 });
 
-test('sin el secreto de CloudFront responde 403', async () => {
+test('sin el secreto de CloudFront, o con uno de otro largo, responde 403', async () => {
   const { manejador } = preparar();
-  const r = await manejador(evento(base(), { secreto: 'otro' }));
-  assert.equal(r.statusCode, 403);
+  assert.equal((await manejador(evento(base(), { secreto: 'otro' }))).statusCode, 403);
+  assert.equal((await manejador(evento(base(), { secreto: '' }))).statusCode, 403);
 });
 
 test('el envío sin JavaScript redirige a la página de gracias del idioma', async () => {
@@ -67,10 +82,12 @@ test('el envío sin JavaScript redirige a la página de gracias del idioma', asy
 });
 
 test('un robot recibe éxito pero no se guarda nada', async () => {
-  const { manejador, guardados, avisos } = preparar();
-  const r = await manejador(evento({ ...base(), sitio_web: 'http://spam' }));
-  assert.equal(r.statusCode, 200);
-  assert.equal(guardados.length + avisos.length, 0);
+  for (const datos of [{ ...base(), sitio_web: 'http://spam' }, { ...base(), inicio: undefined }]) {
+    const { manejador, guardados, avisos } = preparar();
+    const r = await manejador(evento(datos));
+    assert.equal(r.statusCode, 200);
+    assert.equal(guardados.length + avisos.length, 0);
+  }
 });
 
 test('validaciones', () => {
@@ -78,6 +95,23 @@ test('validaciones', () => {
   assert.equal(validar({ ...base(), pais: 'ES' }).error, 'pais');
   assert.equal(validar({ ...base(), nombre: 'x'.repeat(121) }).error, 'largo:nombre');
   assert.equal(validar({ ...base(), institucion: '  ' }).error, 'requerido:institucion');
-  assert.equal(esRobot({ inicio: String(Date.now() - 1000) }), true);
-  assert.equal(esRobot({ inicio: String(Date.now() - 5000) }), false);
+  const { datos } = validar({ ...base(), institucion: 'IPS\r\nBcc: otro@x.com', mensaje: 'línea 1\nlínea 2' });
+  assert.equal(datos.institucion.includes('\n') || datos.institucion.includes('\r'), false);
+  assert.equal(datos.mensaje, 'línea 1\nlínea 2');
+});
+
+test('detección de robots por la hora de carga', () => {
+  const ahora = Date.now();
+  assert.equal(esRobot({ inicio: String(ahora - 1000) }, ahora), true);
+  assert.equal(esRobot({ inicio: String(ahora - 5000) }, ahora), false);
+  assert.equal(esRobot({}, ahora), true);
+  assert.equal(esRobot({ inicio: 'abc' }, ahora), true);
+  assert.equal(esRobot({ inicio: String(ahora + 3_600_000) }, ahora), true);
+});
+
+test('IP del visitante: CloudFront-Viewer-Address, o la última de x-forwarded-for', () => {
+  assert.equal(ipVisitante({ 'cloudfront-viewer-address': '198.51.100.10:46532' }), '198.51.100.10');
+  assert.equal(ipVisitante({ 'cloudfront-viewer-address': '2001:db8::1:46532' }), '2001:db8::1');
+  assert.equal(ipVisitante({ 'x-forwarded-for': '1.2.3.4, 198.51.100.10' }), '198.51.100.10');
+  assert.equal(ipVisitante({}, '10.0.0.1'), '10.0.0.1');
 });

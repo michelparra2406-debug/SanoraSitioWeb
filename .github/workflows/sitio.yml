@@ -1,6 +1,8 @@
 # Revisa cada cambio y publica en AWS lo que llega a main.
 # La conexión con AWS es por OIDC: no hay claves guardadas en GitHub. El rol lo crea infra/sitio.yaml
 # y su ARN va en la variable del repositorio AWS_ROLE_ARN (Settings → Secrets and variables → Actions → Variables).
+# El ambiente «produccion» debe permitir solo la rama main (Settings → Environments): el rol de AWS confía en él.
+# Las acciones van fijadas por SHA (Dependabot las actualiza cada mes, ver .github/dependabot.yml).
 name: Sitio
 
 on:
@@ -22,14 +24,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
+      # Modo publicar: falla si queda algún dato PENDIENTE, una palabra prohibida o un enlace roto.
+      - run: npm run build:publicar
       - run: npm test
+      # Lo construido pasa al trabajo de publicar, que no instala dependencias ni corre npm.
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sitio
+          path: dist/
+          retention-days: 3
+          if-no-files-found: error
 
   publicar:
     name: Publicar en AWS
@@ -43,18 +56,20 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      # Modo publicar: falla si queda algún dato PENDIENTE (correo, responsable…).
-      - run: node scripts/construir.mjs && node scripts/revisar-salida.mjs --publicar
-      - uses: aws-actions/configure-aws-credentials@v5
+          persist-credentials: false
+          sparse-checkout: infra/publicar.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sitio
+          path: dist/
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: us-east-1
+      # Solo sube el sitio e invalida la caché. La Lambda del formulario se actualiza desde CloudShell.
       - run: bash infra/publicar.sh
         env:
           PILA: sanora-sitio

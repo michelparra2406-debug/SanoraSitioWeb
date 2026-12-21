@@ -1,19 +1,24 @@
 // Lambda del formulario «Solicitar demo» (Node.js 24, detrás de CloudFront en /api/demo).
 // - Valida los datos y la autorización de tratamiento (Ley 1581).
-// - Guarda la solicitud, con la prueba de la autorización, en un bucket S3 privado.
-// - Avisa por correo con SES al buzón comercial (no escribe al visitante: así SES funciona en modo sandbox).
-// Variables de entorno: DESTINO, REMITENTE, BUCKET, SECRETO_ORIGEN, DOMINIO.
-import { randomUUID } from 'node:crypto';
+// - Guarda la solicitud, con la prueba de la autorización, en un bucket S3 privado y versionado.
+// - Avisa por correo con SES al buzón comercial (no escribe al visitante: así SES funciona en modo sandbox),
+//   con un tope de correos por hora para que nadie pueda inundar el buzón ni dañar la reputación del dominio.
+// Variables de entorno: DESTINO, REMITENTE, BUCKET, SECRETO_ORIGEN, DOMINIO, CORREOS_POR_HORA.
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 
-const VERSION_AUTORIZACION = '2026-12-20';
+const VERSION_AUTORIZACION = '2026-12-21';
 const CODIGOS_PAIS = new Set('AR AG BS BB BZ BO BR CL CO CR CU CW DM EC SV US GD GT GY HT HN JM MX NI PA PY PE PR DO KN VC LC SR TT UY VE XX'.split(' '));
 const LIMITES = { nombre: 120, correo: 160, telefono: 40, institucion: 160, pais: 2, cargo: 120, tamano: 20, mensaje: 2000, plan: 60, idioma: 2 };
 const CORREO = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+// Caracteres de control. En los campos de una línea también se quitan los saltos de línea; en el mensaje se conservan.
+const CONTROL_LINEA = /[\u0000-\u001F\u007F]/g;
+const CONTROL_MENSAJE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
 export function validar(d) {
   const limpio = {};
   for (const [k, max] of Object.entries(LIMITES)) {
-    const v = typeof d[k] === 'string' ? d[k].replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim() : '';
+    const patron = k === 'mensaje' ? CONTROL_MENSAJE : CONTROL_LINEA;
+    const v = typeof d[k] === 'string' ? d[k].replace(patron, k === 'mensaje' ? '' : ' ').trim() : '';
     if (v.length > max) return { error: `largo:${k}` };
     limpio[k] = v;
   }
@@ -26,11 +31,32 @@ export function validar(d) {
   return { datos: limpio };
 }
 
-// Señales de robot: campo trampa lleno o envío en menos de 3 segundos desde que se cargó la página.
+// Señales de robot: campo trampa lleno, o la hora de carga de la página falta, no es válida, está en el futuro
+// o es de hace menos de 3 segundos. El formulario la escribe con JavaScript al cargar.
 export function esRobot(d, ahora = Date.now()) {
   if (typeof d.sitio_web === 'string' && d.sitio_web.trim() !== '') return true;
   const inicio = Number(d.inicio);
-  return Number.isFinite(inicio) && inicio > 0 && ahora - inicio < 3000;
+  if (!Number.isFinite(inicio) || inicio <= 0) return true;
+  if (inicio > ahora + 60_000) return true;
+  return ahora - inicio < 3000;
+}
+
+// IP del visitante como prueba de la autorización. CloudFront-Viewer-Address la escribe CloudFront («ip:puerto») y
+// el visitante no la controla. Si no llega, se toma la última de x-forwarded-for, que es la que agregó CloudFront.
+export function ipVisitante(h, ipConexion = '') {
+  const visor = h['cloudfront-viewer-address'];
+  if (visor) {
+    const sinPuerto = visor.slice(0, visor.lastIndexOf(':'));
+    return sinPuerto.replace(/^\[|\]$/g, '') || visor;
+  }
+  const lista = (h['x-forwarded-for'] ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  return lista.at(-1) || ipConexion;
+}
+
+function secretoValido(recibido, esperado) {
+  const a = Buffer.from(String(recibido ?? ''));
+  const b = Buffer.from(String(esperado));
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 function leerCuerpo(evento) {
@@ -51,11 +77,13 @@ const respuesta = (codigo, cuerpo, extra = {}) => ({
   body: JSON.stringify(cuerpo),
 });
 
-// `servicios` permite probar sin AWS: { guardar(clave, json), avisar(asunto, texto, responderA) }.
+// `servicios` permite probar sin AWS:
+// { guardar(clave, json), contarHora(prefijo) → número de solicitudes guardadas en esa hora, avisar(asunto, texto, responderA) }.
 export function crearManejador(servicios, entorno = process.env) {
+  const correosPorHora = Number(entorno.CORREOS_POR_HORA) || 20;
   return async (evento) => {
     const h = evento.headers ?? {};
-    if (entorno.SECRETO_ORIGEN && h['x-origen-sanora'] !== entorno.SECRETO_ORIGEN) return respuesta(403, { ok: false });
+    if (entorno.SECRETO_ORIGEN && !secretoValido(h['x-origen-sanora'], entorno.SECRETO_ORIGEN)) return respuesta(403, { ok: false });
     if ((evento.requestContext?.http?.method ?? 'POST') !== 'POST') return respuesta(405, { ok: false });
 
     const d = leerCuerpo(evento);
@@ -71,6 +99,7 @@ export function crearManejador(servicios, entorno = process.env) {
 
     const id = randomUUID();
     const fecha = new Date().toISOString();
+    const ip = ipVisitante(h, evento.requestContext?.http?.sourceIp);
     const registro = {
       id,
       fecha,
@@ -79,34 +108,44 @@ export function crearManejador(servicios, entorno = process.env) {
         otorgada: true,
         version: VERSION_AUTORIZACION,
         texto: datos.idioma === 'en' ? 'Privacy notice authorization (website demo form)' : 'Autorización del aviso de privacidad (formulario de demo del sitio)',
-        // Detrás de CloudFront, la IP del visitante es la primera de x-forwarded-for.
-        ip: (h['x-forwarded-for'] ?? '').split(',')[0].trim() || evento.requestContext?.http?.sourceIp || '',
+        ip,
+        cloudfrontViewerAddress: (h['cloudfront-viewer-address'] ?? '').slice(0, 100),
+        xForwardedFor: (h['x-forwarded-for'] ?? '').slice(0, 300),
         navegador: (h['user-agent'] ?? '').slice(0, 300),
         fecha,
       },
     };
+    const prefijoHora = `solicitudes/${fecha.slice(0, 7)}/${fecha.slice(0, 13)}`;
     await servicios.guardar(`solicitudes/${fecha.slice(0, 7)}/${fecha}-${id}.json`, JSON.stringify(registro, null, 2));
 
-    const texto = [
-      `Nueva solicitud de demo desde ${entorno.DOMINIO ?? 'el sitio'} (${datos.idioma})`,
-      '',
-      `Nombre: ${datos.nombre}`,
-      `Correo: ${datos.correo}`,
-      `Teléfono: ${datos.telefono || '—'}`,
-      `Institución: ${datos.institucion}`,
-      `País: ${datos.pais}`,
-      `Cargo: ${datos.cargo || '—'}`,
-      `Profesionales: ${datos.tamano}`,
-      `Plan de interés: ${datos.plan || '—'}`,
-      `Acepta novedades: ${datos.comercial ? 'sí' : 'no'}`,
-      '',
-      'Mensaje:',
-      datos.mensaje || '—',
-      '',
-      `Autorización de datos: versión ${VERSION_AUTORIZACION}, ${fecha}, IP ${registro.autorizacion.ip}`,
-      `Id: ${id}`,
-    ].join('\n');
-    await servicios.avisar(`Demo: ${datos.institucion} (${datos.pais})`.slice(0, 150), texto, datos.correo);
+    // Tope de correos: la solicitud siempre queda guardada; pasado el tope de la hora, no se manda el aviso.
+    const enLaHora = await servicios.contarHora(prefijoHora);
+    if (enLaHora > correosPorHora) {
+      console.warn(`Tope de correos por hora superado (${enLaHora} > ${correosPorHora}); solicitud ${id} guardada sin aviso`);
+    } else {
+      const texto = [
+        'Texto escrito por un visitante del sitio: no abras enlaces sin revisarlos.',
+        '',
+        `Nueva solicitud de demo desde ${entorno.DOMINIO ?? 'el sitio'} (${datos.idioma})`,
+        '',
+        `Nombre: ${datos.nombre}`,
+        `Correo: ${datos.correo}`,
+        `Teléfono: ${datos.telefono || '—'}`,
+        `Institución: ${datos.institucion}`,
+        `País: ${datos.pais}`,
+        `Cargo: ${datos.cargo || '—'}`,
+        `Profesionales: ${datos.tamano}`,
+        `Plan de interés: ${datos.plan || '—'}`,
+        `Acepta novedades: ${datos.comercial ? 'sí' : 'no'}`,
+        '',
+        'Mensaje:',
+        datos.mensaje || '—',
+        '',
+        `Autorización de datos: versión ${VERSION_AUTORIZACION}, ${fecha}, IP ${ip}`,
+        `Id: ${id}`,
+      ].join('\n');
+      await servicios.avisar(`[Formulario web, sin verificar] Demo: ${datos.institucion} (${datos.pais})`.slice(0, 180), texto, datos.correo);
+    }
 
     return quiereHtml ? { statusCode: 303, headers: { Location: gracias } } : respuesta(200, { ok: true });
   };
@@ -116,13 +155,17 @@ export function crearManejador(servicios, entorno = process.env) {
 let manejadorAws;
 export const handler = async (evento) => {
   if (!manejadorAws) {
-    const { S3Client, PutObjectCommand } = await import('@aws-sdk/client-s3');
+    const { S3Client, PutObjectCommand, ListObjectsV2Command } = await import('@aws-sdk/client-s3');
     const { SESv2Client, SendEmailCommand } = await import('@aws-sdk/client-sesv2');
     const s3 = new S3Client({});
     const ses = new SESv2Client({});
     manejadorAws = crearManejador({
       guardar: (clave, json) =>
         s3.send(new PutObjectCommand({ Bucket: process.env.BUCKET, Key: clave, Body: json, ContentType: 'application/json', ServerSideEncryption: 'AES256' })),
+      contarHora: async (prefijo) => {
+        const r = await s3.send(new ListObjectsV2Command({ Bucket: process.env.BUCKET, Prefix: prefijo, MaxKeys: 1000 }));
+        return r.KeyCount ?? 0;
+      },
       avisar: (asunto, texto, responderA) =>
         ses.send(
           new SendEmailCommand({

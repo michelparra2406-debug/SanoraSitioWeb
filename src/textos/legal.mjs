@@ -20,7 +20,7 @@ export const legal = {
         {
           titulo: 'Qué datos recogemos',
           parrafos: [
-            'Solo los que escribes en el formulario de solicitud de demostración: nombre, correo, teléfono, institución, país, cargo, número de profesionales y el mensaje que quieras dejar. También guardamos la fecha y la hora de tu autorización y la dirección IP desde la que se envió, como prueba de esa autorización.',
+            'Solo los que escribes en el formulario de solicitud de demostración: nombre, correo, teléfono, institución, país, cargo, número de profesionales y el mensaje que quieras dejar. También guardamos, como prueba de tu autorización, la fecha y la hora, la dirección IP desde la que se envió y el navegador que usaste. Esa prueba se conserva por el mismo tiempo que tus datos.',
             'No pedimos ni tratamos datos de salud ni otros datos sensibles en este sitio. Por favor no los incluyas en el mensaje.',
           ],
         },
@@ -35,7 +35,7 @@ export const legal = {
         {
           titulo: 'Dónde se guardan y con quién se comparten',
           parrafos: [
-            'Los datos se guardan en servidores de Amazon Web Services en Estados Unidos. Al enviar el formulario autorizas esta transferencia internacional, que se hace a un país que la Superintendencia de Industria y Comercio de Colombia considera con un nivel adecuado de protección.',
+            'Los datos se guardan en servidores de Amazon Web Services en Estados Unidos (región del este, Virginia), y el aviso interno de cada solicitud se envía por el servicio de correo de Amazon (SES). Al enviar el formulario autorizas esta transferencia internacional, que se hace a un país que la Superintendencia de Industria y Comercio de Colombia considera con un nivel adecuado de protección.',
             'No vendemos ni cedemos tus datos. Solo los conoce el equipo comercial de Sanora y los proveedores que nos prestan la infraestructura, bajo deberes de confidencialidad.',
           ],
         },
@@ -140,7 +140,7 @@ export const legal = {
         {
           titulo: 'What data we collect',
           parrafos: [
-            'Only what you enter in the demo request form: name, email, phone, organization, country, role, number of clinicians and any message you leave. We also store the date and time of your authorization and the IP address it was sent from, as proof of that authorization.',
+            'Only what you enter in the demo request form: name, email, phone, organization, country, role, number of clinicians and any message you leave. As proof of your authorization, we also store the date and time, the IP address it was sent from and the browser you used. That proof is kept for as long as your data.',
             'We do not request or process health data or other sensitive data on this website. Please do not include it in your message.',
           ],
         },
@@ -155,7 +155,7 @@ export const legal = {
         {
           titulo: 'Where it is stored and who it is shared with',
           parrafos: [
-            'Data is stored on Amazon Web Services servers in the United States. By submitting the form you authorize this international transfer, made to a country that Colombia’s data protection authority (Superintendencia de Industria y Comercio) considers to provide an adequate level of protection.',
+            'Data is stored on Amazon Web Services servers in the United States (US East region, Virginia), and the internal notice for each request is sent through the Amazon email service (SES). By submitting the form you authorize this international transfer, made to a country that Colombia’s data protection authority (Superintendencia de Industria y Comercio) considers to provide an adequate level of protection.',
             'We do not sell or share your data. Only the Sanora sales team and the providers that run our infrastructure can access it, under confidentiality duties.',
           ],
         },

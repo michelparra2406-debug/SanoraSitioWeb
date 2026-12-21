@@ -11,19 +11,19 @@ el chat ni en el repositorio.
 | Contenido | Bucket S3 privado | Centavos al mes |
 | Distribución | CloudFront con HTTP/3, cabeceras de seguridad y redirección de www | Capa gratuita (1 TB y 10 millones de peticiones al mes) |
 | Certificado | ACM para `sanorasoftware.com` y `www` | Gratis |
-| Formulario | Lambda (Node.js 24, arm64) detrás de CloudFront en `/api/demo` | Capa gratuita |
+| Formulario | Lambda (Node.js 24, arm64) detrás de CloudFront en `/api/demo`, con techo de 2 ejecuciones simultáneas y tope de 20 correos por hora | Capa gratuita |
 | Correo | SES con DKIM; avisa al buzón comercial | USD 0,10 por cada 1.000 correos |
-| Solicitudes | Bucket S3 privado, cifrado, se borra a los 24 meses | Centavos |
-| Despliegue | Rol `sanora-sitio-despliegue` para GitHub Actions (OIDC) | Gratis |
+| Solicitudes | Bucket S3 privado, cifrado y versionado; se borra a los 24 meses | Centavos |
+| Despliegue | Rol `sanora-sitio-despliegue` para GitHub Actions (OIDC), que solo publica el sitio | Gratis |
 
 El presupuesto `sanora-gasto-cero` de la cuenta avisa ante cualquier gasto.
 
 ## Pasos
 
-### 1. Datos pendientes
+### 1. Datos del sitio
 
-Completa en `src/sitio.mjs` el correo que recibe las solicitudes, el nombre del responsable y su NIT. Sin eso la
-publicación falla a propósito.
+Ya están completos en `src/sitio.mjs`: correo `contacto@sanorasoftware.com` y responsable del aviso de privacidad. Si
+alguno vuelve a quedar como `PENDIENTE`, la publicación falla a propósito.
 
 ### 2. Crear la pila
 
@@ -32,9 +32,13 @@ publicación falla a propósito.
 2. CloudFormation → Crear pila → «Cargar un archivo de plantilla» → `infra/sitio.yaml`.
 3. Nombre de la pila: `sanora-sitio`. Parámetros:
    - `Dominio`: `sanorasoftware.com`
-   - `CorreoDestino`: el buzón comercial.
-   - `VerificarDestino`: `si` si ese buzón no es de `sanorasoftware.com`.
+   - `CorreoDestino`: `contacto@sanorasoftware.com`
+   - `CorreoRemitente`: `no-responder@sanorasoftware.com` (el que trae)
+   - `VerificarDestino`: `no` (el buzón es del mismo dominio, que SES verifica con la DKIM)
    - `SecretoOrigen`: el valor del paso 1.
+   - `ConcurrenciaReservada`: `2`. Si la creación falla con «decreases account's UnreservedConcurrentExecution below
+     its minimum value», la cuenta tiene un límite de 10: vuelve a crearla con `0`.
+   - `CorreosPorHora`: `20`.
    - `RepoGitHub`: `michelparra2406-debug/SanoraSitioWeb`.
 4. Marca que la pila crea recursos de IAM con nombre y créala.
 
@@ -57,39 +61,65 @@ En «Salidas» de la pila está `DominioCloudFront` (algo como `d123abc.cloudfro
 | CNAME | los 3 de `Dkim1`, `Dkim2`, `Dkim3` | su valor | Gris (solo DNS) |
 | TXT | `_dmarc` | `v=DMARC1; p=none;` | — |
 
-Si ya hay registros en `@` o `www` (por ejemplo una página de estacionamiento), se reemplazan. La nube debe quedar
-**gris**: con la naranja habría dos redes de distribución en cadena y el certificado no coincidiría.
+La nube debe quedar **gris**: con la naranja habría dos redes de distribución en cadena y el certificado no
+coincidiría. Los registros de `@` y `www` tienen prioridad sobre el comodín `*.sanorasoftware.com` de la aplicación.
+Por eso **`www` no puede usarse como etiqueta de un cliente** en la consola.
 
-Si pusiste `VerificarDestino = si`, abre el correo de verificación de AWS en el buzón comercial y confírmalo.
+### 5. Subir el código del formulario (desde CloudShell)
 
-### 5. Conectar GitHub
+La Lambda nace con un código provisional que responde 503. El real se sube a mano, porque GitHub no tiene permiso para
+cambiarlo (así nadie que llegara a obtener el rol de despliegue podría alterar el código que recibe datos personales):
+
+1. En tu equipo: `npm run empaquetar` → `paquete/sanora-sitio.tar.gz`.
+2. En CloudShell: Acciones → Cargar archivo → ese paquete. Luego:
+   `mkdir -p sitio && tar -xzf sanora-sitio.tar.gz -C sitio && cd sitio && bash infra/publicar-lambda.sh`
+3. Repite estos pasos cada vez que cambie `api/demo.mjs`.
+
+### 6. Conectar GitHub
+
+**Primero el ambiente, después la variable.** El rol de AWS confía en cualquier trabajo que use el ambiente
+`produccion`; si el ambiente no está limitado a `main`, cualquier rama con un flujo modificado podría usarlo.
 
 1. Repositorio: [michelparra2406-debug/SanoraSitioWeb](https://github.com/michelparra2406-debug/SanoraSitioWeb) (público).
 2. Settings → Environments → **New environment** `produccion`:
+   - **Deployment branches and tags: Selected branches → `main`** (obligatorio).
    - Required reviewers: tú. Cada publicación espera tu aprobación.
-   - Deployment branches: solo `main`.
-3. Settings → Secrets and variables → Actions → **Variables** → `AWS_ROLE_ARN` con la salida `RolDespliegue` de la pila.
-   Es un identificador, no un secreto.
-4. Settings → Branches → regla para `main`: exigir pull request antes de fusionar.
-5. Settings → Actions → General → «Require approval for all outside collaborators».
+3. Settings → Branches → regla para `main`: exigir pull request antes de fusionar, sin *force push* ni borrado.
+4. Settings → Actions → General → «Require approval for all outside collaborators».
+5. Settings → Secrets and variables → Actions → **Variables** → `AWS_ROLE_ARN` con la salida `RolDespliegue` de la
+   pila. Es un identificador, no un secreto.
 
 Desde ahí, cada cambio en `main` publica el sitio en uno o dos minutos. En un repositorio público, GitHub Actions no
 consume minutos.
 
-### 6. Probar
+### 7. Probar
 
 - `https://sanorasoftware.com` y `https://www.sanorasoftware.com` (debe redirigir sin www).
-- Enviar una solicitud de demo: llega el correo y queda el JSON en el bucket de solicitudes.
+- `https://sanorasoftware.com//ejemplo.com/x` debe quedarse en `sanorasoftware.com`.
+- Enviar una solicitud de demo: llega el correo con el asunto «[Formulario web, sin verificar]» y queda el JSON en el
+  bucket de solicitudes, con la IP real del visitante.
 - Revisar cabeceras en [securityheaders.com](https://securityheaders.com) y rendimiento en PageSpeed Insights.
 
 ## Quién puede publicar
 
-- Solo `main` publica, y solo con la aprobación del ambiente `produccion`.
+- Solo `main` publica, y solo con la aprobación del ambiente `produccion`, limitado a la rama `main`.
 - El rol de AWS confía únicamente en `repo:michelparra2406-debug/SanoraSitioWeb:environment:produccion`: un fork o un
   pull request no puede obtener credenciales.
-- El rol solo puede subir archivos al bucket del sitio, invalidar la caché y actualizar el código de la Lambda del
-  formulario.
+- El rol solo puede subir archivos al bucket del sitio e invalidar la caché. No puede tocar la Lambda ni leer su
+  configuración (donde va el secreto de origen).
+- El trabajo que recibe el token de AWS no instala dependencias: descarga el sitio ya construido.
+- Las acciones de GitHub van fijadas por SHA y Dependabot las actualiza cada mes.
+
+## Pendiente legal
+
+La transferencia de los datos del formulario a AWS en Estados Unidos va con la misma consulta legal D-09 de
+`docs/SEGURIDAD.md` de Sanora. El aviso de privacidad ya la informa.
 
 ## Deshacer
 
-Vaciar los dos buckets y borrar la pila `sanora-sitio`. Después, quitar los registros de Cloudflare.
+1. Vaciar los dos buckets (el de solicitudes tiene versionado: hay que borrar también las versiones) y borrar la pila
+   `sanora-sitio`.
+2. Quitar los registros de Cloudflare.
+3. Comodín de la aplicación: si algún día se libera la IP estática de Lightsail, **primero se quita del DNS el
+   registro `*.sanorasoftware.com` y después se libera la IP**. Al revés, cualquier subdominio apuntaría a la máquina
+   de otro cliente de AWS.

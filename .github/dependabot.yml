@@ -1,0 +1,9 @@
+# Actualiza cada mes las acciones de GitHub fijadas por SHA. Las dependencias de npm son solo de construcción
+# (sharp y la fuente Inter/Lexend) y se revisan a mano.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
