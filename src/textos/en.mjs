@@ -124,11 +124,11 @@ export default {
     paises: [
       {
         pais: 'Colombia',
-        estado: 'Available',
+        estado: 'Under validation with the Ministry',
         items: [
-          'Digital Care Summary (RDA) in FHIR, developed in line with the national EHR interoperability framework (IHCE)',
-          'RIPS service records generated and validated with every invoice',
-          'Health e-invoicing: integration with an authorized provider in progress',
+          'Digital Care Summary (RDA) for outpatient visits in FHIR, ready for conformance testing',
+          'RIPS service records for visits and procedures generated with every invoice; validation with the Ministry validator (MUV) in testing',
+          'Health e-invoicing: integration with a technology provider in progress',
         ],
       },
       {
@@ -306,7 +306,7 @@ export default {
   migracion: {
     titulo: 'Migration with full preservation of patient history',
     subtitulo:
-      'Health records belong to the organization and must be retained for years. The migration process therefore ensures that no information is lost, and it can be repeated as many times as needed before cutover.',
+      'Health records belong to the organization and must be retained for years. The migration process therefore verifies, record by record, that the information matches the source, and it can be repeated as many times as needed before cutover.',
     pasos: [
       { titulo: 'Assessment', texto: 'The data in the current system and its mapping to Sanora are analyzed.' },
       { titulo: 'Encrypted export', texto: 'Data is extracted in an encrypted file, with a consent signed by the organization.' },
@@ -334,7 +334,7 @@ export default {
       { titulo: 'Role-based permissions', texto: 'All access requires sign-in, and the server validates the user’s permissions and the organization’s plan on every screen.' },
       { titulo: 'Web application protection', texto: 'Strict content security policy, cross-site request forgery protection and password storage using secure key derivation algorithms.' },
       { titulo: 'Verified files', texto: 'Attachments are validated by their actual content, not their name. PDFs sent by email are password-protected.' },
-      { titulo: 'Encryption in transit', texto: 'All communications are encrypted with TLS.' },
+      { titulo: 'Encryption in transit', texto: 'Communications with the browser are encrypted with TLS.' },
       { titulo: 'AWS infrastructure', texto: 'The application runs on Amazon Web Services, in the US East region.' },
     ],
     normaTitulo: 'Developed in line with Colombian regulations',
@@ -346,8 +346,8 @@ export default {
       'Resolution 839 of 2017: health record retention',
       'Resolution 866 of 2021: clinical data for interoperability',
       'Law 2015 of 2020: electronic health record interoperability (IHCE)',
-      'Resolution 2284 of 2023: RIPS service records',
-      'Resolution 948 of 2026: health billing',
+      'Resolution 2284 of 2023: billing support documents, claim denials and returns',
+      'Resolution 948 of 2026: RIPS service records and health billing',
     ],
     otrosTitulo: 'Other countries',
     otrosTexto:
@@ -368,7 +368,7 @@ export default {
     ],
     principiosTitulo: 'Principles',
     principios: [
-      { titulo: 'Record integrity', texto: 'No record is lost or altered, and each is kept under the rules in effect when it was created.' },
+      { titulo: 'Record integrity', texto: 'Each record is retained and cannot be modified from the application, under the rules in effect when it was created.' },
       { titulo: 'Performance', texto: 'Every screen is designed to respond immediately, even with thousands of patients and clinicians.' },
       { titulo: 'Ease of use', texto: 'Processes with fewer steps and help available within the application.' },
       { titulo: 'Transparency', texto: 'We state precisely which features are available and which are in development.' },

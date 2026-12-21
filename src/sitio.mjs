@@ -11,8 +11,9 @@ export const sitio = {
   // Documento de identificación del responsable (NIT o equivalente).
   documento: 'NIT 10949789731',
   // Calidad en la que firma el responsable.
-  calidad: { es: 'Representante legal', en: 'Legal representative' },
-  ciudad: 'Colombia',
+  calidad: { es: 'Responsable y encargado del tratamiento', en: 'Data controller and processor' },
+  ciudad: 'Medellín, Colombia',
+  telefono: '3116631807',
   // Fecha de la versión vigente de las políticas (privacidad, cookies y términos).
   versionPoliticas: '2026-12-21',
 };
