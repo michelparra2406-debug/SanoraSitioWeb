@@ -11,7 +11,7 @@ export const legal = {
     privacidad: {
       titulo: 'Aviso de privacidad y política de tratamiento de datos',
       intro:
-        'Este aviso explica cómo tratamos los datos personales que nos entregas en este sitio web. Aplica a los formularios del sitio, no a la aplicación Sanora: en la aplicación, cada institución de salud es la responsable de los datos de sus pacientes y Sanora actúa como encargado.',
+        'Este aviso explica cómo tratamos los datos personales que usted nos entrega en este sitio web. Aplica a los formularios del sitio, no a la aplicación Sanora: en la aplicación, cada institución de salud es la responsable de los datos de sus pacientes y Sanora actúa como encargado.',
       secciones: [
         {
           titulo: 'Responsable del tratamiento',
@@ -20,37 +20,37 @@ export const legal = {
         {
           titulo: 'Qué datos recogemos',
           parrafos: [
-            'Solo los que escribes en el formulario de solicitud de demostración: nombre, correo, teléfono, institución, país, cargo, número de profesionales y el mensaje que quieras dejar. También guardamos, como prueba de tu autorización, la fecha y la hora, la dirección IP desde la que se envió y el navegador que usaste. Esa prueba se conserva por el mismo tiempo que tus datos.',
-            'No pedimos ni tratamos datos de salud ni otros datos sensibles en este sitio. Por favor no los incluyas en el mensaje.',
+            'Solo los que usted escribe en el formulario de solicitud de demostración: nombre, correo, teléfono, institución, país, cargo, número de profesionales y el mensaje que quiera dejar. También guardamos, como prueba de su autorización, la fecha y la hora, la dirección IP desde la que se envió y el navegador que usó. Esa prueba se conserva por el mismo tiempo que sus datos.',
+            'No pedimos ni tratamos datos de salud ni otros datos sensibles en este sitio. Por favor, no los incluya en el mensaje.',
           ],
         },
         {
           titulo: 'Para qué los usamos',
           lista: [
-            'Responder tu solicitud y agendar la demostración.',
-            'Enviarte la cotización y la información que pediste.',
-            'Enviarte novedades de Sanora, solo si marcaste esa opción. Puedes retirarla cuando quieras.',
+            'Responder su solicitud y agendar la demostración.',
+            'Enviarle la cotización y la información que pidió.',
+            'Enviarle novedades de Sanora, solo si marcó esa opción. Puede retirarla cuando quiera.',
           ],
         },
         {
           titulo: 'Dónde se guardan y con quién se comparten',
           parrafos: [
-            'Los datos se guardan en servidores de Amazon Web Services en Estados Unidos (región del este, Virginia), y el aviso interno de cada solicitud se envía por el servicio de correo de Amazon (SES). Al enviar el formulario autorizas esta transferencia internacional, que se hace a un país que la Superintendencia de Industria y Comercio de Colombia considera con un nivel adecuado de protección.',
-            'No vendemos ni cedemos tus datos. Solo los conoce el equipo comercial de Sanora y los proveedores que nos prestan la infraestructura, bajo deberes de confidencialidad.',
+            'Los datos se guardan en servidores de Amazon Web Services en Estados Unidos (región del este, Virginia), y el aviso interno de cada solicitud se envía por el servicio de correo de Amazon (SES). Al enviar el formulario, usted autoriza esta transferencia internacional, que se hace a un país que la Superintendencia de Industria y Comercio de Colombia considera con un nivel adecuado de protección.',
+            'No vendemos ni cedemos sus datos. Solo los conoce el equipo comercial de Sanora y los proveedores que nos prestan la infraestructura, bajo deberes de confidencialidad.',
           ],
         },
         {
           titulo: 'Cuánto tiempo los conservamos',
           parrafos: [
-            'Mientras dure la relación comercial y hasta 24 meses después del último contacto, salvo que antes pidas suprimirlos o que una norma exija conservarlos más tiempo.',
+            'Mientras dure la relación comercial y hasta 24 meses después del último contacto, salvo que antes pida suprimirlos o que una norma exija conservarlos más tiempo.',
           ],
         },
         {
-          titulo: 'Tus derechos',
+          titulo: 'Sus derechos',
           parrafos: [
-            'Según la Ley 1581 de 2012, puedes conocer, actualizar, rectificar y suprimir tus datos, pedir prueba de la autorización, saber cómo se han usado, revocar la autorización y presentar quejas ante la Superintendencia de Industria y Comercio.',
-            `Para ejercerlos escríbenos a ${r.correo}. Atendemos las consultas en un máximo de 10 días hábiles y los reclamos en un máximo de 15 días hábiles, prorrogables en los casos que la ley permite.`,
-            'Si nos escribes desde otro país, atendemos tu solicitud con estas mismas garantías.',
+            'Según la Ley 1581 de 2012, usted puede conocer, actualizar, rectificar y suprimir sus datos, pedir prueba de la autorización, saber cómo se han usado, revocar la autorización y presentar quejas ante la Superintendencia de Industria y Comercio.',
+            `Para ejercerlos, escríbanos a ${r.correo}. Atendemos las consultas en un máximo de 10 días hábiles y los reclamos en un máximo de 15 días hábiles, prorrogables en los casos que la ley permite.`,
+            'Si nos escribe desde otro país, atendemos su solicitud con estas mismas garantías.',
           ],
         },
         {
@@ -70,26 +70,26 @@ export const legal = {
       intro: 'Este sitio no usa cookies: ni propias, ni de terceros, ni de analítica o publicidad.',
       secciones: [
         {
-          titulo: 'Por qué no ves un aviso de cookies',
+          titulo: 'Por qué no ve un aviso de cookies',
           parrafos: [
-            'No guardamos nada en tu navegador, así que no hay nada que aceptar ni rechazar. El sitio tampoco usa almacenamiento local ni píxeles de seguimiento.',
+            'No guardamos nada en su navegador, así que no hay nada que aceptar ni rechazar. El sitio tampoco usa almacenamiento local ni píxeles de seguimiento.',
           ],
         },
         {
           titulo: 'Datos técnicos que sí se registran',
           parrafos: [
-            'Como cualquier servidor web, nuestra red de distribución de contenido puede registrar de forma temporal datos técnicos de cada visita, como la dirección IP, la página pedida y el navegador, para operar el servicio y protegerlo de abusos. No los usamos para perfilarte.',
+            'Como cualquier servidor web, nuestra red de distribución de contenido puede registrar de forma temporal datos técnicos de cada visita, como la dirección IP, la página pedida y el navegador, para operar el servicio y protegerlo de abusos. No los usamos para perfilarlo.',
           ],
         },
         {
           titulo: 'Si esto cambia',
-          parrafos: ['Si en el futuro usamos alguna cookie que no sea esencial, te pediremos permiso antes y actualizaremos esta política.'],
+          parrafos: ['Si en el futuro usamos alguna cookie que no sea esencial, le pediremos permiso antes y actualizaremos esta política.'],
         },
       ],
     },
     terminos: {
       titulo: 'Términos de uso del sitio',
-      intro: 'Al usar este sitio aceptas estas condiciones. Si no estás de acuerdo, por favor no lo uses.',
+      intro: 'Al usar este sitio, usted acepta estas condiciones. Si no está de acuerdo, por favor no lo use.',
       secciones: [
         {
           titulo: 'Para qué sirve este sitio',
@@ -119,7 +119,7 @@ export const legal = {
         },
         {
           titulo: 'Contacto',
-          parrafos: [`Para cualquier pregunta sobre estos términos escríbenos a ${r.correo}.`],
+          parrafos: [`Para cualquier pregunta sobre estos términos, escríbanos a ${r.correo}.`],
         },
       ],
     },
