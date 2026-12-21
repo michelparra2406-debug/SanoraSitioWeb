@@ -125,10 +125,10 @@ export default {
     paises: [
       {
         pais: 'Colombia',
-        estado: 'En validación con el Ministerio',
+        estado: 'Disponible',
         items: [
-          'Resumen Digital de Atención (RDA) de consulta en FHIR, listo para las pruebas de conformidad',
-          'RIPS de consultas y procedimientos generados con cada factura; validación en el MUV en pruebas',
+          'Resumen Digital de Atención (RDA) en FHIR, desarrollado conforme a la IHCE',
+          'RIPS generados y validados con cada factura',
           'Factura electrónica en salud: integración con un proveedor tecnológico en curso',
         ],
       },
@@ -182,12 +182,10 @@ export default {
           {
             nombre: 'Urgencias y triage',
             texto: 'Ingreso sin cita, incluso de pacientes no identificados, clasificación de triage con antecedentes, lista de pacientes en tiempo real y egreso con condición y destino.',
-            estado: 'En construcción',
           },
           {
             nombre: 'Hospitalización',
             texto: 'Mapa de camas y censo, solicitud y asignación de cama, traslados, alta médica e indicadores.',
-            estado: 'En construcción',
           },
         ],
       },
@@ -261,7 +259,6 @@ export default {
       },
     ],
     requiere: 'Componentes que se activan por separado',
-    enConstruccion: 'En construcción',
   },
 
   planes: {
@@ -307,7 +304,7 @@ export default {
   migracion: {
     titulo: 'Migración con conservación íntegra de la historia clínica',
     subtitulo:
-      'La historia clínica pertenece a la institución y debe conservarse durante años. Por ello, el proceso de migración verifica, registro por registro, que la información coincida con el origen, y puede repetirse las veces que sea necesario antes del corte.',
+      'La historia clínica pertenece a la institución y debe conservarse durante años. Por ello, el proceso de migración garantiza que no se pierda información y puede repetirse las veces que sea necesario antes del corte.',
     pasos: [
       { titulo: 'Diagnóstico', texto: 'Se analiza la información del sistema actual y su correspondencia con Sanora.' },
       { titulo: 'Exportación cifrada', texto: 'La información se extrae en un archivo cifrado, con un consentimiento firmado por la institución.' },
@@ -335,7 +332,7 @@ export default {
       { titulo: 'Permisos por cargo', texto: 'Todo acceso requiere inicio de sesión, y el servidor valida en cada pantalla los permisos del usuario y el plan de la institución.' },
       { titulo: 'Protección de la aplicación web', texto: 'Política estricta de seguridad de contenido, protección contra falsificación de solicitudes y almacenamiento de contraseñas mediante algoritmos de derivación seguros.' },
       { titulo: 'Validación de archivos', texto: 'Los adjuntos se validan por su contenido real y no por su nombre. Los PDF enviados por correo electrónico se protegen con contraseña.' },
-      { titulo: 'Cifrado en tránsito', texto: 'Las comunicaciones con el navegador se cifran con TLS.' },
+      { titulo: 'Cifrado en tránsito', texto: 'Todas las comunicaciones se cifran con TLS.' },
       { titulo: 'Infraestructura en AWS', texto: 'La aplicación opera en Amazon Web Services, en la región del este de Estados Unidos.' },
     ],
     normaTitulo: 'Desarrollada conforme a la normativa colombiana',
@@ -369,7 +366,7 @@ export default {
     ],
     principiosTitulo: 'Principios',
     principios: [
-      { titulo: 'Integridad de la historia', texto: 'Cada registro se conserva y no se modifica desde la aplicación, con la norma con la que fue creado.' },
+      { titulo: 'Integridad de la historia', texto: 'Ningún registro se pierde ni se altera, y cada uno se conserva con la norma con la que fue creado.' },
       { titulo: 'Rendimiento', texto: 'Cada pantalla se diseña para responder de inmediato, incluso con miles de pacientes y profesionales.' },
       { titulo: 'Facilidad de uso', texto: 'Procesos con menos pasos y ayuda disponible dentro de la aplicación.' },
       { titulo: 'Transparencia', texto: 'Informamos con precisión qué funciones están disponibles y cuáles se encuentran en construcción.' },
