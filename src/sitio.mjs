@@ -7,9 +7,11 @@ export const sitio = {
   // Correo que recibe las solicitudes de demo y las consultas de datos personales.
   correo: 'contacto@sanorasoftware.com',
   // Nombre o razón social del responsable del tratamiento de datos (aviso de privacidad).
-  responsable: 'PENDIENTE: nombre o razón social del responsable',
+  responsable: 'Michel Jair Parra Gomez',
   // Documento de identificación del responsable (NIT o equivalente).
-  documento: 'PENDIENTE: NIT',
+  documento: 'NIT 10949789731',
+  // Calidad en la que firma el responsable.
+  calidad: { es: 'Representante legal', en: 'Legal representative' },
   ciudad: 'Colombia',
   // Fecha de la versión vigente de las políticas (privacidad, cookies y términos).
   versionPoliticas: '2026-12-20',

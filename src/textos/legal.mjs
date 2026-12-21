@@ -15,7 +15,7 @@ export const legal = {
       secciones: [
         {
           titulo: 'Responsable del tratamiento',
-          lista: [`Nombre: ${r.responsable}`, `Identificación: ${r.documento}`, `Domicilio: ${r.ciudad}`, `Correo: ${r.correo}`],
+          lista: [`Nombre: ${r.responsable}`, `Calidad: ${r.calidad.es}`, `Identificación: ${r.documento}`, `Domicilio: ${r.ciudad}`, `Correo: ${r.correo}`],
         },
         {
           titulo: 'Qué datos recogemos',
@@ -135,7 +135,7 @@ export const legal = {
       secciones: [
         {
           titulo: 'Data controller',
-          lista: [`Name: ${r.responsable}`, `ID: ${r.documento}`, `Location: ${r.ciudad}`, `Email: ${r.correo}`],
+          lista: [`Name: ${r.responsable}`, `Capacity: ${r.calidad.en}`, `ID: ${r.documento}`, `Location: ${r.ciudad}`, `Email: ${r.correo}`],
         },
         {
           titulo: 'What data we collect',
