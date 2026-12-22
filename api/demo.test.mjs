@@ -1,7 +1,7 @@
 // Pruebas del manejador del formulario, sin AWS: node --test api/demo.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crearManejador, validar, esRobot, ipVisitante } from './demo.mjs';
+import { crearManejador, validar, esRobot, sinJavaScript, ipVisitante } from './demo.mjs';
 
 const base = () => ({
   nombre: 'Persona de Prueba',
@@ -46,6 +46,7 @@ test('una solicitud válida se guarda con la prueba de la autorización y avisa 
   assert.equal(r.statusCode, 200);
   assert.equal(guardados.length, 1);
   assert.match(guardados[0][0], /^solicitudes\/\d{4}-\d{2}\//);
+  assert.equal(guardados[0][1].sinJavaScript, false);
   assert.equal(guardados[0][1].autorizacion.otorgada, true);
   assert.equal(guardados[0][1].autorizacion.ip, '203.0.113.5');
   assert.equal(avisos.length, 1);
@@ -81,6 +82,31 @@ test('el envío sin JavaScript redirige a la página de gracias del idioma', asy
   assert.equal(r.headers.Location, '/en/thanks/');
 });
 
+test('sin JavaScript la hora llega vacía: se guarda marcada y el asunto lo avisa', async () => {
+  const { manejador, guardados, avisos } = preparar();
+  const r = await manejador(evento({ ...base(), inicio: '', sitio_web: '' }, { json: false }));
+  assert.equal(r.statusCode, 303);
+  assert.equal(r.headers.Location, '/gracias/');
+  assert.equal(guardados.length, 1);
+  assert.equal(guardados[0][1].sinJavaScript, true);
+  assert.match(avisos[0][0], /^\[Formulario web, posible robot\]/);
+  assert.match(avisos[0][1], /Enviada sin JavaScript/);
+});
+
+test('sin JavaScript también valen el campo trampa, la autorización y el tope de correos', async () => {
+  const datos = { ...base(), inicio: '' };
+  const trampa = preparar();
+  await trampa.manejador(evento({ ...datos, sitio_web: 'http://spam' }, { json: false }));
+  assert.equal(trampa.guardados.length + trampa.avisos.length, 0);
+  const sinAutorizar = preparar();
+  assert.equal((await sinAutorizar.manejador(evento({ ...datos, autorizacion: '' }, { json: false }))).statusCode, 422);
+  assert.equal(sinAutorizar.guardados.length, 0);
+  const tope = preparar({ enLaHora: 21, correosPorHora: '20' });
+  await tope.manejador(evento(datos, { json: false }));
+  assert.equal(tope.guardados.length, 1);
+  assert.equal(tope.avisos.length, 0);
+});
+
 test('un robot recibe éxito pero no se guarda nada', async () => {
   for (const datos of [{ ...base(), sitio_web: 'http://spam' }, { ...base(), inicio: undefined }]) {
     const { manejador, guardados, avisos } = preparar();
@@ -105,6 +131,9 @@ test('detección de robots por la hora de carga', () => {
   assert.equal(esRobot({ inicio: String(ahora - 1000) }, ahora), true);
   assert.equal(esRobot({ inicio: String(ahora - 5000) }, ahora), false);
   assert.equal(esRobot({}, ahora), true);
+  assert.equal(esRobot({ inicio: '' }, ahora), false);
+  assert.equal(sinJavaScript({ inicio: '' }), true);
+  assert.equal(sinJavaScript({}), false);
   assert.equal(esRobot({ inicio: 'abc' }, ahora), true);
   assert.equal(esRobot({ inicio: String(ahora + 3_600_000) }, ahora), true);
 });

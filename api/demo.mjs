@@ -31,10 +31,15 @@ export function validar(d) {
   return { datos: limpio };
 }
 
-// Señales de robot: campo trampa lleno, o la hora de carga de la página falta, no es válida, está en el futuro
-// o es de hace menos de 3 segundos. El formulario la escribe con JavaScript al cargar.
+// El formulario siempre manda la hora de carga (`inicio`), pero la escribe JavaScript: si llega vacía, quien lo envió no
+// tiene JavaScript. Puede ser una persona, así que no se descarta: se guarda y el aviso sale marcado.
+export const sinJavaScript = (d) => typeof d.inicio === 'string' && d.inicio.trim() === '';
+
+// Señales de robot: campo trampa lleno, o la hora de carga de la página no viene en el envío, no es válida, está en el
+// futuro o es de hace menos de 3 segundos.
 export function esRobot(d, ahora = Date.now()) {
   if (typeof d.sitio_web === 'string' && d.sitio_web.trim() !== '') return true;
+  if (sinJavaScript(d)) return false;
   const inicio = Number(d.inicio);
   if (!Number.isFinite(inicio) || inicio <= 0) return true;
   if (inicio > ahora + 60_000) return true;
@@ -97,6 +102,7 @@ export function crearManejador(servicios, entorno = process.env) {
     const { datos, error } = validar(d);
     if (error) return respuesta(422, { ok: false, error });
 
+    const marcada = sinJavaScript(d);
     const id = randomUUID();
     const fecha = new Date().toISOString();
     const ip = ipVisitante(h, evento.requestContext?.http?.sourceIp);
@@ -104,6 +110,7 @@ export function crearManejador(servicios, entorno = process.env) {
       id,
       fecha,
       ...datos,
+      sinJavaScript: marcada,
       autorizacion: {
         otorgada: true,
         version: VERSION_AUTORIZACION,
@@ -125,6 +132,7 @@ export function crearManejador(servicios, entorno = process.env) {
     } else {
       const texto = [
         'Texto escrito por un visitante del sitio: no abras enlaces sin revisarlos.',
+        ...(marcada ? ['Enviada sin JavaScript: puede ser un robot o una persona con JavaScript desactivado. Revísala antes de responder.'] : []),
         '',
         `Nueva solicitud de demo desde ${entorno.DOMINIO ?? 'el sitio'} (${datos.idioma})`,
         '',
@@ -144,7 +152,7 @@ export function crearManejador(servicios, entorno = process.env) {
         `Autorización de datos: versión ${VERSION_AUTORIZACION}, ${fecha}, IP ${ip}`,
         `Id: ${id}`,
       ].join('\n');
-      await servicios.avisar(`[Formulario web, sin verificar] Demo: ${datos.institucion} (${datos.pais})`.slice(0, 180), texto, datos.correo);
+      await servicios.avisar(`[Formulario web, ${marcada ? 'posible robot' : 'sin verificar'}] Demo: ${datos.institucion} (${datos.pais})`.slice(0, 180), texto, datos.correo);
     }
 
     return quiereHtml ? { statusCode: 303, headers: { Location: gracias } } : respuesta(200, { ok: true });
