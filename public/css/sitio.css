@@ -374,6 +374,41 @@ main:focus { outline: none; }
 .pie-final { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--borde); font-size: 0.85rem; }
 .pie-final p { margin: 0; }
 
+/* Banderas */
+.bandera { flex: none; width: 27px; height: 18px; object-fit: cover; border-radius: 3px; box-shadow: 0 0 0 1px rgb(7 26 43 / 14%); }
+.pais-cabeza h3, .norma-hoja-cabeza h3, .normas-paises button { display: inline-flex; align-items: center; gap: 0.6rem; }
+.pais-cabeza h3 .icono { flex: none; width: 24px; height: 24px; color: var(--marca); }
+
+/* Normas por país: documento clínico con la cita al margen */
+.normas-paises { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
+.normas-paises[hidden], .norma-hoja[hidden] { display: none; }
+.normas-paises button { font: inherit; font-weight: 600; min-height: 44px; padding: 0.5rem 1.25rem; border-radius: 999px; border: 1px solid var(--borde); background: #fff; color: var(--tinta-suave); cursor: pointer; }
+.normas-paises button:hover { border-color: var(--marca); color: var(--marca-fuerte); }
+.normas-paises button[aria-selected="true"] { background: var(--marca); border-color: var(--marca); color: #fff; }
+.norma-hoja { background: #fff; border: 1px solid var(--borde); border-top: 4px solid var(--marca); border-radius: var(--radio); box-shadow: var(--sombra); overflow: hidden; margin-bottom: 1.25rem; }
+.norma-hoja-cabeza { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem 1.5rem; padding: 1.25rem 1.75rem; border-bottom: 1px solid var(--borde); }
+.norma-hoja-cabeza h3 { margin: 0; font-size: 1.35rem; }
+.norma-hoja-cabeza p { margin: 0; color: var(--tinta-suave); font-size: 0.9rem; }
+.norma-grupo { display: grid; grid-template-columns: 200px minmax(0, 1fr); border-bottom: 1px solid var(--borde); }
+.norma-grupo h4 { margin: 0; padding: 1.1rem 1rem 1.1rem 1.75rem; font-size: 0.95rem; line-height: 1.35; color: var(--marca-fuerte); background: var(--fondo-suave); }
+.norma-campo + .norma-campo { border-top: 1px solid var(--borde); }
+.norma-campo summary { display: grid; grid-template-columns: minmax(0, 1fr) 250px; align-items: center; cursor: pointer; list-style: none; }
+.norma-campo summary::-webkit-details-marker { display: none; }
+.norma-campo summary:hover, .norma-campo[open] summary { background: color-mix(in srgb, var(--turquesa) 8%, #fff); }
+.norma-campo summary:focus-visible { outline-offset: -3px; }
+.norma-dato, .norma-cita { display: grid; gap: 0.1rem; padding: 0.8rem 1.25rem; }
+.norma-dato > span, .norma-cita > span { color: var(--tinta-suave); font-size: 0.88rem; }
+.norma-cita { position: relative; padding-right: 2.75rem; border-left: 2px solid var(--turquesa); }
+.norma-cita b { color: var(--marca-fuerte); }
+.norma-cita::after { content: ''; position: absolute; right: 1.35rem; top: 50%; width: 8px; height: 8px; border: solid var(--marca); border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg); transition: transform 0.2s; }
+.norma-campo[open] .norma-cita::after { transform: translateY(-30%) rotate(225deg); }
+.norma-detalle { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; padding: 1.1rem 1.25rem 1.35rem; }
+.norma-detalle h5 { margin: 0 0 0.35rem; font-size: 0.85rem; color: var(--marca-fuerte); }
+.norma-detalle p { margin: 0 0 0.5rem; }
+.norma-detalle a { display: inline-block; padding: 0.2rem 0; font-size: 0.9rem; }
+.norma-sanora { padding-left: 1.5rem; border-left: 2px solid var(--turquesa); }
+.norma-nota { margin: 0; padding: 1.1rem 1.75rem; color: var(--tinta-suave); font-size: 0.92rem; }
+
 /* Aparición al desplazarse, solo donde el navegador lo soporta */
 @supports (animation-timeline: view()) {
   .tarjeta, .plan, .paso, .modulo, .vista, .pais { animation: subir linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
@@ -396,6 +431,16 @@ main:focus { outline: none; }
   .pie-rejilla { grid-template-columns: 1fr 1fr; }
   .pie-marca { grid-column: 1 / -1; }
   .franja-demo-caja { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 760px) {
+  .norma-hoja-cabeza, .norma-nota { padding-left: 1.1rem; padding-right: 1.1rem; }
+  .norma-grupo { grid-template-columns: minmax(0, 1fr); }
+  .norma-grupo h4 { padding: 0.7rem 1.1rem; }
+  .norma-campo summary { grid-template-columns: minmax(0, 1fr); padding: 0.8rem 0; }
+  .norma-dato { padding: 0 1.1rem 0.45rem; }
+  .norma-cita { margin-left: 1.1rem; padding: 0 2.75rem 0 0.75rem; }
+  .norma-detalle { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 0.9rem 1.1rem 1.2rem; }
+  .norma-sanora { padding-left: 0.75rem; }
 }
 @media (max-width: 600px) {
   .planes, .rejilla-4, .pasos { grid-template-columns: 1fr; }

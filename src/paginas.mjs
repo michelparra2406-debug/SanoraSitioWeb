@@ -5,6 +5,7 @@ import { encabezado, franjaDemo } from './plantillas/base.mjs';
 import { maquetaHeroe, maquetaAgenda, maquetaHistoria, maquetaFactura } from './plantillas/maquetas.mjs';
 import { paises } from './textos/paises.mjs';
 import { legal } from './textos/legal.mjs';
+import { normasPorPais, consulta } from './textos/normas.mjs';
 
 const lista = (items, clase = 'lista-check') =>
   `<ul class="${clase}">${items.map((i) => `<li>${icono('check')}<span>${e(i)}</span></li>`).join('')}</ul>`;
@@ -25,6 +26,44 @@ const tarjetasPlanes = (t) => {
         </article>`,
     )
     .join('')}</div>`;
+};
+
+// Decorativa: el nombre del país siempre va al lado. Windows no dibuja las banderas en emoji, por eso son SVG propios.
+const bandera = (clave) => `<img class="bandera" src="/img/banderas/${clave}.svg" alt="" width="27" height="18">`;
+
+// Normas por país: un documento clínico cuyos campos llevan al margen el artículo que los regula. Sin JavaScript se ven
+// todos los países, uno debajo del otro; sitio.js los convierte en pestañas.
+const normasPais = (t) => {
+  const x = t.seguridad;
+  const i = t.idioma === 'es' ? 0 : 1;
+  const campo = (c, abierto) => `<details class="norma-campo"${abierto ? ' open' : ''}>
+                  <summary>
+                    <span class="norma-dato"><b>${e(c.campo[i])}</b><span>${e(c.muestra[i])}</span></span>
+                    <span class="norma-cita"><b>${e(c.ref[i])}</b><span>${e(c.norma[i])}</span></span>
+                  </summary>
+                  <div class="norma-detalle">
+                    <div><h5>${e(x.normaExige)}</h5><p>${e(c.exige[i])}</p><a href="${e(c.fuente)}" target="_blank" rel="noopener noreferrer">${e(x.normaFuente)}<span class="solo-lector">: ${e(c.norma[i])}, ${e(c.ref[i])}</span></a></div>
+                    <div class="norma-sanora"><h5>${e(x.normaSanora)}</h5><p>${e(c.sanora[i])}</p></div>
+                  </div>
+                </details>`;
+  return `<div class="normas" data-normas>
+          <div class="normas-paises" data-etiqueta="${e(x.normaPais)}" hidden>${normasPorPais
+            .map((p) => `<button type="button" id="pestana-${p.clave}" data-panel="normas-${p.clave}">${bandera(p.clave)}${e(p.pais[i])}</button>`)
+            .join('')}</div>
+          ${normasPorPais
+            .map((p) => `<article class="norma-hoja" id="normas-${p.clave}">
+            <header class="norma-hoja-cabeza">
+              <div><h3>${bandera(p.clave)}${e(p.pais[i])}</h3><p>${p.grupos.reduce((n, g) => n + g.campos.length, 0)} ${e(x.normaCampos)}</p></div>
+              <span class="etiqueta">${e(p.alcance[i])}</span>
+            </header>
+            ${p.grupos
+              .map((g, gi) => `<section class="norma-grupo"><h4>${e(g.titulo[i])}</h4><div>${g.campos.map((c, ci) => campo(c, gi === 0 && ci === 0)).join('')}</div></section>`)
+              .join('')}
+            <p class="norma-nota">${e(p.nota[i])}</p>
+          </article>`)
+            .join('')}
+          <p class="nota-legal">${e(x.normaAviso.replace('{fecha}', consulta))}</p>
+        </div>`;
 };
 
 export const paginas = {
@@ -90,7 +129,7 @@ export const paginas = {
           ${x.paises
             .map(
               (p) => `<article class="pais">
-                <div class="pais-cabeza"><h3>${e(p.pais)}</h3><span class="etiqueta">${e(p.estado)}</span></div>
+                <div class="pais-cabeza"><h3>${p.bandera ? bandera(p.bandera) : icono('globo')}${e(p.pais)}</h3><span class="etiqueta">${e(p.estado)}</span></div>
                 ${lista(p.items)}
               </article>`,
             )
@@ -204,16 +243,15 @@ ${franjaDemo(t)}`;
       </div>
     </section>
     <section class="seccion seccion-suave">
+      <div class="contenedor" id="normas">
+        <div class="cabeza-seccion"><h2>${e(x.normaTitulo)}</h2><p>${e(x.normaTexto)}</p></div>
+        ${normasPais(t)}
+      </div>
+    </section>
+    <section class="seccion">
       <div class="contenedor rejilla-2">
-        <div>
-          <h2>${e(x.normaTitulo)}</h2>
-          <p>${e(x.normaTexto)}</p>
-          ${lista(x.normas)}
-        </div>
-        <div class="pila">
-          <div><h2>${e(x.otrosTitulo)}</h2><p>${e(x.otrosTexto)}</p></div>
-          <div><h2>${e(x.mejoraTitulo)}</h2><p>${e(x.mejoraTexto)}</p></div>
-        </div>
+        <div><h2>${e(x.otrosTitulo)}</h2><p>${e(x.otrosTexto)}</p></div>
+        <div><h2>${e(x.mejoraTitulo)}</h2><p>${e(x.mejoraTexto)}</p></div>
       </div>
     </section>
 ${franjaDemo(t)}`;

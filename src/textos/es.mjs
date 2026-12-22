@@ -125,6 +125,7 @@ export default {
     paises: [
       {
         pais: 'Colombia',
+        bandera: 'co',
         estado: 'Disponible',
         items: [
           'Resumen Digital de Atención (RDA) en FHIR, desarrollado conforme a la IHCE',
@@ -335,18 +336,16 @@ export default {
       { titulo: 'Cifrado en tránsito', texto: 'Todas las comunicaciones se cifran con TLS.' },
       { titulo: 'Infraestructura en AWS', texto: 'La aplicación opera en Amazon Web Services, en la región del este de Estados Unidos.' },
     ],
-    normaTitulo: 'Desarrollada conforme a la normativa colombiana',
+    normaTitulo: 'La norma detrás de cada requisito',
     normaTexto:
-      'Sanora se desarrolla conforme a la normativa colombiana de historia clínica, interoperabilidad, facturación en salud y protección de datos personales:',
-    normas: [
-      'Ley 1581 de 2012 y Decreto 1377 de 2013: protección de datos personales',
-      'Resolución 1995 de 1999: historia clínica',
-      'Resolución 839 de 2017: conservación de la historia clínica',
-      'Resolución 866 de 2021: datos clínicos para la interoperabilidad',
-      'Ley 2015 de 2020: interoperabilidad de la historia clínica electrónica (IHCE)',
-      'Resolución 2284 de 2023: soportes de cobro, glosas y devoluciones',
-      'Resolución 948 de 2026: RIPS y facturación en salud',
-    ],
+      'Seleccione un país y un requisito para consultar el artículo o numeral que lo establece y la forma en que Sanora lo aplica.',
+    normaPais: 'País',
+    normaCampos: 'requisitos con su norma',
+    normaExige: 'Qué establece',
+    normaSanora: 'En Sanora',
+    normaFuente: 'Consultar el texto oficial',
+    normaAviso:
+      'Resumen de referencia, elaborado a partir de los textos publicados y consultados el {fecha}. No constituye asesoría legal ni una certificación.',
     otrosTitulo: 'Otros países',
     otrosTexto:
       'Para instituciones fuera de Colombia, la revisión de la norma local de historia clínica y protección de datos, como HIPAA en Estados Unidos, forma parte del proyecto y se realiza antes de acordar el alcance.',

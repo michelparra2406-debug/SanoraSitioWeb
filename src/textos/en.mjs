@@ -124,6 +124,7 @@ export default {
     paises: [
       {
         pais: 'Colombia',
+        bandera: 'co',
         estado: 'Available',
         items: [
           'Digital Care Summary (RDA) in FHIR, developed in line with the national EHR interoperability framework (IHCE)',
@@ -334,18 +335,16 @@ export default {
       { titulo: 'Encryption in transit', texto: 'All communications are encrypted with TLS.' },
       { titulo: 'AWS infrastructure', texto: 'The application runs on Amazon Web Services, in the US East region.' },
     ],
-    normaTitulo: 'Developed in line with Colombian regulations',
+    normaTitulo: 'The rule behind each requirement',
     normaTexto:
-      'Sanora is developed following Colombia’s regulations on health records, interoperability, health billing and data protection:',
-    normas: [
-      'Law 1581 of 2012 and Decree 1377 of 2013: personal data protection',
-      'Resolution 1995 of 1999: health records',
-      'Resolution 839 of 2017: health record retention',
-      'Resolution 866 of 2021: clinical data for interoperability',
-      'Law 2015 of 2020: electronic health record interoperability (IHCE)',
-      'Resolution 2284 of 2023: billing support documents, claim denials and returns',
-      'Resolution 948 of 2026: RIPS service records and health billing',
-    ],
+      'Select a country and a requirement to see the article or section that sets it out and how Sanora applies it.',
+    normaPais: 'Country',
+    normaCampos: 'requirements with their rule',
+    normaExige: 'What it sets out',
+    normaSanora: 'In Sanora',
+    normaFuente: 'Read the official text',
+    normaAviso:
+      'Reference summary based on published texts consulted on {fecha}. It is not legal advice or a certification.',
     otrosTitulo: 'Other countries',
     otrosTexto:
       'For organizations outside Colombia, a review of local health record and data protection rules, such as HIPAA in the United States, is part of the project and takes place before scope is agreed.',

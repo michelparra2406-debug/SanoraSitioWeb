@@ -41,6 +41,8 @@ jobs:
         with:
           name: sitio
           path: dist/
+          # Sin esto se omite dist/.well-known/ (security.txt).
+          include-hidden-files: true
           retention-days: 3
           if-no-files-found: error
 

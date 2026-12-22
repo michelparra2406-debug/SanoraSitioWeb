@@ -17,6 +17,42 @@
     nav.addEventListener('click', (ev) => { if (ev.target.closest('a')) cerrar(); });
   }
 
+  // Normas por país: pestañas (flechas, Inicio y Fin) y un solo campo abierto a la vez en cada país
+  document.querySelectorAll('[data-normas]').forEach((caja) => {
+    const barra = caja.querySelector('.normas-paises');
+    const pestanas = [...barra.querySelectorAll('button')];
+    const hoja = (p) => document.getElementById(p.dataset.panel);
+    const elegir = (activa) => pestanas.forEach((p) => {
+      const si = p === activa;
+      p.setAttribute('aria-selected', String(si));
+      p.tabIndex = si ? 0 : -1;
+      hoja(p).hidden = !si;
+    });
+    barra.setAttribute('role', 'tablist');
+    barra.setAttribute('aria-label', barra.dataset.etiqueta);
+    pestanas.forEach((p, i) => {
+      p.setAttribute('role', 'tab');
+      p.setAttribute('aria-controls', p.dataset.panel);
+      hoja(p).setAttribute('role', 'tabpanel');
+      hoja(p).setAttribute('aria-labelledby', p.id);
+      p.addEventListener('click', () => elegir(p));
+      p.addEventListener('keydown', (ev) => {
+        const n = pestanas.length;
+        const a = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[ev.key];
+        if (a === undefined) return;
+        ev.preventDefault();
+        elegir(pestanas[a]);
+        pestanas[a].focus();
+      });
+      const campos = [...hoja(p).querySelectorAll('details')];
+      campos.forEach((d) => d.addEventListener('toggle', () => {
+        if (d.open) campos.forEach((o) => { if (o !== d) o.open = false; });
+      }));
+    });
+    barra.hidden = false;
+    elegir(pestanas.find((p) => `#${p.dataset.panel}` === location.hash) || pestanas[0]);
+  });
+
   // Formulario de demo
   const form = document.getElementById('formulario-demo');
   if (!form) return;
