@@ -17,7 +17,7 @@ export default {
     seguridad: 'Seguridad',
     nosotros: 'Nosotros',
   },
-  ctaDemo: 'Solicitar demostración',
+  ctaDemo: 'Solicitar información',
   ctaModulos: 'Conocer los módulos',
   pie: {
     lema: 'Software clínico en la nube para la atención y la gestión de instituciones de salud.',
@@ -34,7 +34,7 @@ export default {
     migracion: 'Migración desde su sistema actual · Sanora',
     seguridad: 'Seguridad y normativa · Sanora',
     nosotros: 'Nosotros · Sanora',
-    contacto: 'Solicitar demostración · Sanora',
+    contacto: 'Solicitar información · Sanora',
     gracias: 'Solicitud recibida · Sanora',
     privacidad: 'Aviso de privacidad y tratamiento de datos · Sanora',
     cookies: 'Política de cookies · Sanora',
@@ -52,7 +52,7 @@ export default {
     seguridad:
       'Medidas de protección de la información clínica en Sanora: base de datos por institución, historia inalterable, registro de accesos y desarrollo conforme a la normativa de salud.',
     nosotros: 'Quiénes somos y qué principios orientan el desarrollo de Sanora.',
-    contacto: 'Solicite una demostración de Sanora para su consultorio, IPS o clínica.',
+    contacto: 'Solicite información sobre Sanora para su consultorio, IPS o clínica.',
     gracias: 'Hemos recibido su solicitud de demostración de Sanora. Nos comunicaremos con usted para programarla.',
     privacidad: 'Aviso de privacidad y política de tratamiento de datos personales del sitio de Sanora.',
     cookies: 'El sitio de Sanora no utiliza cookies. Se explica el motivo y qué datos técnicos se registran.',
@@ -373,7 +373,7 @@ export default {
   },
 
   contacto: {
-    titulo: 'Solicitar demostración',
+    titulo: 'Solicitar información',
     subtitulo:
       'Comparta con nosotros la información de su institución y nos comunicaremos con usted para programar una demostración en línea de aproximadamente 45 minutos.',
     ventajas: ['Sesión en línea con la aplicación y datos de ejemplo', 'Análisis de sus procesos y del plan adecuado', 'Sin compromiso'],
