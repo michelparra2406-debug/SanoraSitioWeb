@@ -52,7 +52,7 @@ export default {
       'How Sanora protects clinical information: a separate database per organization, tamper-proof records, access logs and development aligned with health regulations.',
     nosotros: 'Who we are and the principles behind Sanora, cloud clinical software built in Colombia.',
     contacto: 'Request information about Sanora for your practice, outpatient center or hospital.',
-    gracias: 'We received your Sanora demo request and will contact you to schedule it.',
+    gracias: 'We have received your request for information about Sanora and will contact you within the next few business days.',
     privacidad: 'Privacy notice and personal data processing policy for the Sanora website.',
     cookies: 'The Sanora website does not use cookies. Here is why, and what technical data is logged.',
     terminos: 'Terms of use for the Sanora website: scope of the information, intellectual property and governing law.',
@@ -374,7 +374,7 @@ export default {
   contacto: {
     titulo: 'Request information',
     subtitulo:
-      'Share your organization’s details and we will contact you to schedule an online demonstration of approximately 45 minutes.',
+      'Share your organization’s details. We will contact you to address your questions and, should you wish, arrange an online demonstration.',
     ventajas: ['Online session with the application and sample data', 'Review of your processes and the appropriate plan', 'No commitment'],
     campos: {
       nombre: 'Full name',
@@ -407,7 +407,7 @@ export default {
 
   gracias: {
     titulo: 'Request received',
-    texto: 'Thank you for your interest in Sanora. We will contact you within the next few business days to schedule the demonstration.',
+    texto: 'Thank you for your interest in Sanora. We will contact you within the next few business days to address your request.',
     volver: 'Back to home',
   },
 

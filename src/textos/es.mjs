@@ -53,7 +53,7 @@ export default {
       'Medidas de protección de la información clínica en Sanora: base de datos por institución, historia inalterable, registro de accesos y desarrollo conforme a la normativa de salud.',
     nosotros: 'Quiénes somos y qué principios orientan el desarrollo de Sanora.',
     contacto: 'Solicite información sobre Sanora para su consultorio, IPS o clínica.',
-    gracias: 'Hemos recibido su solicitud de demostración de Sanora. Nos comunicaremos con usted para programarla.',
+    gracias: 'Hemos recibido su solicitud de información sobre Sanora. Nos comunicaremos con usted en los próximos días hábiles.',
     privacidad: 'Aviso de privacidad y política de tratamiento de datos personales del sitio de Sanora.',
     cookies: 'El sitio de Sanora no utiliza cookies. Se explica el motivo y qué datos técnicos se registran.',
     terminos: 'Condiciones de uso del sitio web de Sanora: alcance de la información, propiedad intelectual y ley aplicable.',
@@ -375,7 +375,7 @@ export default {
   contacto: {
     titulo: 'Solicitar información',
     subtitulo:
-      'Comparta con nosotros la información de su institución y nos comunicaremos con usted para programar una demostración en línea de aproximadamente 45 minutos.',
+      'Comparta con nosotros la información de su institución. Nos comunicaremos con usted para atender sus consultas y, si lo considera oportuno, programar una demostración en línea.',
     ventajas: ['Sesión en línea con la aplicación y datos de ejemplo', 'Análisis de sus procesos y del plan adecuado', 'Sin compromiso'],
     campos: {
       nombre: 'Nombre completo',
@@ -408,7 +408,7 @@ export default {
 
   gracias: {
     titulo: 'Solicitud recibida',
-    texto: 'Gracias por su interés en Sanora. Nos comunicaremos con usted en los próximos días hábiles para programar la demostración.',
+    texto: 'Gracias por su interés en Sanora. Nos comunicaremos con usted en los próximos días hábiles para atender su solicitud.',
     volver: 'Volver al inicio',
   },
 
