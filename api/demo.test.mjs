@@ -1,7 +1,7 @@
 // Pruebas del manejador del formulario, sin AWS: node --test api/demo.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crearManejador, validar, esRobot, sinJavaScript, ipVisitante } from './demo.mjs';
+import { crearManejador, validar, esRobot, sinJavaScript, copiaEjemplos, ipVisitante } from './demo.mjs';
 
 const base = () => ({
   nombre: 'Persona de Prueba',
@@ -105,6 +105,31 @@ test('sin JavaScript también valen el campo trampa, la autorización y el tope 
   await tope.manejador(evento(datos, { json: false }));
   assert.equal(tope.guardados.length, 1);
   assert.equal(tope.avisos.length, 0);
+});
+
+test('se descarta a quien copia los textos de ejemplo del formulario, con o sin JavaScript', async () => {
+  for (const inicio of ['', String(Date.now() - 10000)]) {
+    for (const extra of [{ institucion: 'Ej.: 57 300 000 0000 Institución' }, { institucion: 'E.g.: 1 000 000 0000 Organization' }, { cargo: 'Cargo Ej.: nombre@institucion.com' }]) {
+      const { manejador, guardados, avisos } = preparar();
+      const r = await manejador(evento({ ...base(), inicio, ...extra }, { json: false }));
+      assert.equal(r.statusCode, 303);
+      assert.equal(guardados.length + avisos.length, 0);
+    }
+  }
+});
+
+test('los textos de ejemplo del sitio siguen teniendo la forma que reconoce el filtro', async () => {
+  for (const idioma of ['es', 'en']) {
+    const { default: t } = await import(`../src/textos/${idioma}.mjs`);
+    for (const ejemplo of Object.values(t.contacto.ejemplos)) assert.equal(copiaEjemplos({ institucion: ejemplo }), true, ejemplo);
+  }
+});
+
+test('una persona no se confunde con un robot por textos parecidos', () => {
+  for (const d of [
+    { institucion: 'Clínica Ejemplar' }, { institucion: 'Centro Médico EJ' }, { institucion: 'IPS Reloj.: Sede Norte' },
+    { telefono: '+57 300 000 0001' }, { nombre: 'E. G. Ruiz' }, { mensaje: 'Necesitamos módulos, ej.: facturación' },
+  ]) assert.equal(copiaEjemplos(d), false, JSON.stringify(d));
 });
 
 test('un robot recibe éxito pero no se guarda nada', async () => {

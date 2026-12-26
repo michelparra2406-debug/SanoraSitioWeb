@@ -35,10 +35,17 @@ export function validar(d) {
 // tiene JavaScript. Puede ser una persona, así que no se descarta: se guarda y el aviso sale marcado.
 export const sinJavaScript = (d) => typeof d.inicio === 'string' && d.inicio.trim() === '';
 
-// Señales de robot: campo trampa lleno, o la hora de carga de la página no viene en el envío, no es válida, está en el
+// Los robots que rellenan formularios copian la ayuda de un campo («Ej.: +57 300 000 0000», «E.g.: …») como si fuera la
+// respuesta. Se mira solo en los campos de una línea: en el mensaje una persona sí puede escribir «ej.:».
+const TEXTO_DE_EJEMPLO = /(^|[^\p{L}])(ej\.|e\.g\.)\s*:/iu;
+export const copiaEjemplos = (d) =>
+  ['nombre', 'correo', 'telefono', 'institucion', 'cargo'].some((k) => typeof d[k] === 'string' && TEXTO_DE_EJEMPLO.test(d[k]));
+
+// Señales de robot: campo trampa lleno, los textos de ejemplo del formulario copiados como respuesta, o la hora de carga de la página no viene en el envío, no es válida, está en el
 // futuro o es de hace menos de 3 segundos.
 export function esRobot(d, ahora = Date.now()) {
   if (typeof d.sitio_web === 'string' && d.sitio_web.trim() !== '') return true;
+  if (copiaEjemplos(d)) return true;
   if (sinJavaScript(d)) return false;
   const inicio = Number(d.inicio);
   if (!Number.isFinite(inicio) || inicio <= 0) return true;
