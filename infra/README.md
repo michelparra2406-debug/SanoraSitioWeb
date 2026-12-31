@@ -39,9 +39,9 @@ alguno vuelve a quedar como `PENDIENTE`, la publicación falla a propósito.
    - `CorreoRemitente`: `no-responder@sanorasoftware.com` (el que trae)
    - `VerificarDestino`: `no` (el buzón es del mismo dominio, que SES verifica con la DKIM)
    - `SecretoOrigen`: el valor del paso 1.
-   - `ConcurrenciaReservada`: `0`. La cuenta tiene hoy un límite de 10 ejecuciones simultáneas de Lambda y AWS
-     rechaza cualquier reserva (se comprobó el 2026-12-21). Mientras tanto, el tope de correos por hora protege el
-     buzón. Para poner `2`, pide antes en Service Quotas subir «Concurrent executions» de Lambda (es gratis).
+   - `ConcurrenciaReservada`: `2`, el valor en uso. En una cuenta nueva, AWS rechaza cualquier reserva mientras el límite
+     sea de 10 ejecuciones simultáneas: se empieza con `0`, se pide en Service Quotas subir «Concurrent executions» de
+     Lambda (es gratis) y después se actualiza la pila con `2`.
    - `CorreosPorHora`: `20`.
    - `RepoGitHub`: `michelparra2406-debug@270394250/SanoraSitioWeb@1504623324`. GitHub pone en el token el dueño y el repositorio con sus números fijos; sin ellos AWS rechaza el despliegue. Si cambia, CloudTrail los muestra en el `AssumeRoleWithWebIdentity` rechazado.
 4. Marca que la pila crea recursos de IAM con nombre y créala.
@@ -63,7 +63,7 @@ En «Salidas» de la pila está `DominioCloudFront` (algo como `d123abc.cloudfro
 | CNAME | `@` | `d123abc.cloudfront.net` | Gris (solo DNS) |
 | CNAME | `www` | `d123abc.cloudfront.net` | Gris (solo DNS) |
 | CNAME | los 3 de `Dkim1`, `Dkim2`, `Dkim3` | su valor | Gris (solo DNS) |
-| TXT | `_dmarc` | `v=DMARC1; p=none;` | — |
+| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:contacto@sanorasoftware.com; adkim=r; aspf=r` | — |
 
 La nube debe quedar **gris**: con la naranja habría dos redes de distribución en cadena y el certificado no
 coincidiría. Los registros de `@` y `www` tienen prioridad sobre el comodín `*.sanorasoftware.com` de la aplicación.
@@ -87,8 +87,8 @@ cambiarlo (así nadie que llegara a obtener el rol de despliegue podría alterar
 1. Repositorio: [michelparra2406-debug/SanoraSitioWeb](https://github.com/michelparra2406-debug/SanoraSitioWeb) (público).
 2. Settings → Environments → **New environment** `produccion`:
    - **Deployment branches and tags: Selected branches → `main`** (obligatorio).
-   - Required reviewers: tú. Cada publicación espera tu aprobación.
-3. Settings → Branches → regla para `main`: exigir pull request antes de fusionar, sin *force push* ni borrado.
+   - Required reviewers: opcional. Con un revisor, cada publicación espera su aprobación; hoy no se usa.
+3. Settings → Rules → regla para `main`: sin *force push* ni borrado. Exigir pull request es opcional; hoy no se usa.
 4. Settings → Actions → General → «Require approval for all outside collaborators».
 5. Settings → Secrets and variables → Actions → **Variables** → `AWS_ROLE_ARN` con la salida `RolDespliegue` de la
    pila. Es un identificador, no un secreto.
@@ -106,7 +106,7 @@ consume minutos.
 
 ## Quién puede publicar
 
-- Solo `main` publica, y solo con la aprobación del ambiente `produccion`, limitado a la rama `main`.
+- Solo `main` publica, a través del ambiente `produccion`, limitado a esa rama.
 - El rol de AWS confía únicamente en `repo:michelparra2406-debug@270394250/SanoraSitioWeb@1504623324:environment:produccion` (con los números fijos, ni siquiera un repositorio nuevo con el mismo nombre entra): un fork o un
   pull request no puede obtener credenciales.
 - El rol solo puede subir archivos al bucket del sitio e invalidar la caché. No puede tocar la Lambda ni leer su
@@ -116,11 +116,9 @@ consume minutos.
 
 ## Pendiente de la revisión de seguridad (2026-12-21)
 
-- **Cuota de Lambda:** se pidió subir «Concurrent executions» de 10 a 1000 (Service Quotas). Cuando AWS la apruebe,
-  actualizar la pila con `ConcurrenciaReservada = 2` y «Usar el valor existente» en `SecretoOrigen`. Esa misma
-  actualización crea la alarma de invocaciones y el tema `sanora-sitio-avisos`: confirmar el correo de suscripción
-  que AWS envía a `contacto@`. La misma actualización aplica A-09 (el bucket de solicitudes solo acepta HTTPS) y
-  A-10 (CloudFront quita los encabezados `Server` y `x-amz-server-side-encryption`).
+- **Hecho el 2026-12-21:** cuota de Lambda en 1000, `ConcurrenciaReservada = 2`, alarma de invocaciones con su aviso por
+  correo, A-09 (el bucket de solicitudes solo acepta HTTPS) y A-10 (encabezados del origen).
+- **Al actualizar la pila:** «Usar el valor existente» en `SecretoOrigen` y en los parámetros que no cambien.
 - **DMARC:** hoy `p=none` con reportes a `contacto@`. Tras 2 a 4 semanas sin fallas de Zoho ni de SES, pasar a
   `p=quarantine` y luego a `p=reject`. Con todo estable, el SPF puede pasar de `~all` a `-all`.
 - **CAA:** solo Amazon, Let's Encrypt y Sectigo (respaldo de Caddy); Cloudflare agrega los de su certificado universal.

@@ -9,6 +9,9 @@ AWS (S3 + CloudFront) con un formulario de demo en Lambda + SES.
   `SoftwareApplication`.
 - Seguridad: CSP estricta sin scripts ni estilos en línea, HSTS y demás cabeceras desde CloudFront.
 
+La documentación técnica completa (arquitectura, formulario, publicación, operación) está en
+[docs/tecnico.md](docs/tecnico.md).
+
 ## Trabajar en local
 
 Requiere Node.js 20 o superior.
